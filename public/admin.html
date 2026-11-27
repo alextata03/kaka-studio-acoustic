@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAKA STUDIO · 后台授权管理</title>
+<style>
+  :root{--bg:#0a0b0d;--surface:#171a1f;--line:rgba(255,255,255,.12);--txt:#eceef2;--txt2:#a5abb4;--hi:#fff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:24px;max-width:860px;margin:0 auto}
+  h1{font-size:18px;letter-spacing:.14em;margin-bottom:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input{height:36px;border-radius:8px;border:1px solid var(--line);background:#0c0e11;color:var(--hi);padding:0 10px;font-size:13px}
+  button{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#252a32;color:var(--hi);font-size:13px;cursor:pointer}
+  button.pri{background:#eef1f5;color:#111;font-weight:700;border:none}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--txt2);font-weight:600}
+  .mono{font-family:ui-monospace,Menlo,monospace}
+  .tag{padding:2px 7px;border-radius:6px;font-size:11px;background:rgba(255,255,255,.1)}
+  .off{opacity:.45}
+</style>
+</head>
+<body>
+  <h1>KAKA STUDIO · 授权码管理后台</h1>
+  <div class="card">
+    <div class="row">
+      <input id="adminPwd" type="password" placeholder="管理员密码 (ADMIN_PASSWORD)" style="flex:1;min-width:200px">
+      <button class="pri" onclick="loadList()">连接后台</button>
+    </div>
+  </div>
+  <div class="card" id="panel" style="display:none">
+    <div class="row" style="margin-bottom:12px">
+      <input id="newCode" placeholder="自定义授权码（留空自动生成）" style="flex:1;min-width:160px">
+      <input id="newNote" placeholder="备注（如：张三）" style="width:140px">
+      <input id="newDays" type="number" placeholder="有效天数(0=永久)" value="30" style="width:130px">
+      <button class="pri" onclick="createCode()">生成授权码</button>
+    </div>
+    <table>
+      <thead><tr><th>授权码</th><th>备注</th><th>状态</th><th>使用次数</th><th>有效期</th><th>操作</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+<script>
+const pwd = () => document.getElementById('adminPwd').value;
+async function api(method, url, body) {
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pwd() },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+async function loadList() {
+  try {
+    const { items } = await api('GET', '/api/admin');
+    document.getElementById('panel').style.display = 'block';
+    document.getElementById('tbody').innerHTML = items.map(x => `
+      <tr class="${x.active ? '' : 'off'}">
+        <td class="mono"><b>${x.code}</b></td>
+        <td>${x.note || '-'}</td>
+        <td><span class="tag">${x.active ? '启用' : '已停用'}</span></td>
+        <td class="mono">${x.uses || 0}</td>
+        <td>${x.expiresAt ? new Date(x.expiresAt).toLocaleDateString() : '永久'}</td>
+        <td>
+          <button onclick="toggleCode('${x.code}')">${x.active ? '停用' : '启用'}</button>
+          <button onclick="delCode('${x.code}')">删除</button>
+        </td>
+      </tr>`).join('') || '<tr><td colspan="6" style="color:#888">暂无授权码</td></tr>';
+  } catch (e) { alert(e.message); }
+}
+async function createCode() {
+  try {
+    await api('POST', '/api/admin', {
+      code: document.getElementById('newCode').value,
+      note: document.getElementById('newNote').value,
+      days: Number(document.getElementById('newDays').value || 0)
+    });
+    document.getElementById('newCode').value = '';
+    document.getElementById('newNote').value = '';
+    loadList();
+  } catch (e) { alert(e.message); }
+}
+async function toggleCode(code) { await api('POST', '/api/admin', { action: 'toggle', code }); loadList(); }
+async function delCode(code) { if (!confirm('确定删除 ' + code + ' ?')) return; await api('DELETE', '/api/admin?code=' + encodeURIComponent(code)); loadList(); }
+</script>
+</body>
+</html>

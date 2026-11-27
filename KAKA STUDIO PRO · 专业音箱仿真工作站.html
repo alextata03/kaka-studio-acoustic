@@ -1,0 +1,4211 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<meta name="theme-color" content="#F5F5F7">
+<title>KAKA STUDIO PRO · 专业音箱仿真工作站</title>
+<style>
+/* ============================================================
+   Apple Flat UI · 白 / 灰 / 蓝 配色系统
+   ============================================================ */
+:root {
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --surface-alt: #F2F2F7;
+  --surface-hover: #E5E5EA;
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.14);
+  --txt: #1D1D1F;
+  --txt2: #6E6E73;
+  --txt3: #86868B;
+  --blue: #007AFF;
+  --blue-hover: #0066D6;
+  --blue-soft: rgba(0, 122, 255, 0.10);
+  --blue-ring: rgba(0, 122, 255, 0.24);
+  --indigo: #5856D6;
+  --cyan: #32ADE6;
+  --green: #34C759;
+  --orange: #FF9500;
+  --red: #FF3B30;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  padding-bottom: calc(70px + var(--safe-b));
+  min-height: 100vh;
+}
+.mono, .num, input[type=number], .readout b, .kv b {
+  font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select, textarea { font-family: inherit; color: inherit; font-size: inherit; }
+button { cursor: pointer; background: none; border: none; }
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+.hidden { display: none !important; }
+
+/* ============================================================
+   粘性顶栏 + 4 格实时读数条
+   ============================================================ */
+.stickyhead {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
+}
+.appbar {
+  max-width: 1440px; margin: 0 auto;
+  padding: calc(10px + var(--safe-t)) 16px 10px;
+  display: flex; align-items: center; gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon {
+  width: 32px; height: 32px; border-radius: 9px;
+  background: var(--blue); color: #FFF;
+  display: grid; place-items: center; flex: none;
+}
+.brand .t1 { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: var(--txt); }
+.brand .t2 { font-size: 10.5px; color: var(--txt3); margin-top: -2px; }
+.desktop-nav { display: none; gap: 4px; background: var(--surface-alt); padding: 3px; border-radius: 10px; margin-left: 16px; }
+.desktop-nav button {
+  padding: 6px 14px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--txt2); transition: .15s;
+}
+.desktop-nav button.on { background: var(--surface); color: var(--blue); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.appbar .sp { flex: 1; }
+.iconbtn {
+  height: 32px; padding: 0 10px; border-radius: 8px;
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--surface-alt); color: var(--txt2); font-size: 12px; font-weight: 500; transition: .15s;
+}
+.iconbtn:hover { background: var(--surface-hover); color: var(--txt); }
+.iconbtn svg { width: 15px; height: 15px; }
+
+.readout-wrap { border-top: 1px solid var(--line); background: rgba(245, 245, 247, 0.72); }
+.readout {
+  max-width: 1440px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+}
+.readout .cell {
+  padding: 7px 6px; text-align: center; border-right: 1px solid var(--line);
+}
+.readout .cell:last-child { border-right: none; }
+.readout span { display: block; font-size: 10px; color: var(--txt3); font-weight: 500; }
+.readout b { display: inline-block; font-size: 15px; font-weight: 700; color: var(--txt); margin-top: 1px; }
+.readout i { font-style: normal; font-size: 10px; color: var(--txt3); margin-left: 2px; }
+.readout .cell.accent b { color: var(--blue); }
+.readout .cell.warn b { color: var(--orange); }
+.readout .cell.bad b { color: var(--red); }
+
+/* ============================================================
+   响应式双栏主体（移动单栏 / 桌面左参右图）
+   ============================================================ */
+.workspace {
+  max-width: 1440px; margin: 0 auto; padding: 14px 12px 16px;
+}
+.controls-col { max-width: 680px; margin: 0 auto; }
+.page { display: none; animation: fade .18s ease; }
+.page.active { display: block; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* 桌面端 >= 1024px：左侧操作栏 + 右侧固定实时曲线区 */
+@media (min-width: 1024px) {
+  body { padding-bottom: 24px; }
+  .tabbar { display: none !important; }
+  .desktop-nav { display: flex; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 470px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    padding: 16px 20px;
+  }
+  .controls-col { max-width: none; margin: 0; }
+  .chart-col {
+    position: sticky;
+    top: 112px;
+  }
+  /* 桌面端“曲线”页始终显示在右侧，移动端通过 tab 切换 */
+  #page-curve { display: block !important; }
+  .workspace.curve-focus { grid-template-columns: 1fr; }
+  .workspace.curve-focus .controls-col { display: none; }
+  .workspace.curve-focus .chart-col { position: static; }
+  .workspace.curve-focus canvas#chart { height: 500px; }
+}
+
+/* ============================================================
+   卡片与通用控件
+   ============================================================ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 15px;
+  margin-bottom: 12px;
+}
+.chead { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.chead .dot { width: 4px; height: 15px; border-radius: 2px; background: var(--blue); flex: none; }
+.chead h2 { font-size: 14px; font-weight: 700; color: var(--txt); flex: 1; min-width: 0; }
+.chead .sub { font-size: 11px; color: var(--txt3); font-weight: 500; }
+.help {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--surface-alt); color: var(--txt2);
+  font-size: 11.5px; font-weight: 700; display: grid; place-items: center; flex: none;
+}
+.help:hover { background: var(--blue-soft); color: var(--blue); }
+.hint { font-size: 11.5px; color: var(--txt3); line-height: 1.55; margin-top: 8px; }
+.hint b { color: var(--txt2); font-weight: 600; }
+.divider { height: 1px; background: var(--line); margin: 12px 0; }
+.sec-t {
+  font-size: 11px; font-weight: 600; color: var(--txt3); letter-spacing: 0.04em;
+  text-transform: uppercase; margin: 12px 0 8px; display: flex; align-items: center; gap: 8px;
+}
+.sec-t::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* 分段控件 (iOS Segmented Control) */
+.seg {
+  display: flex; background: var(--surface-alt); border-radius: 9px; padding: 3px; gap: 2px;
+  margin-bottom: 12px;
+}
+.seg button {
+  flex: 1; min-width: 0; padding: 6px 6px; border-radius: 7px;
+  font-size: 12px; font-weight: 600; color: var(--txt2); white-space: nowrap; transition: .15s;
+}
+.seg button.on {
+  background: var(--surface); color: var(--blue);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* 表单字段 */
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fields.cols3 { grid-template-columns: repeat(3, 1fr); }
+.field { min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+.field .lab { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-bottom: 4px; }
+.field .lab span { font-size: 11.5px; color: var(--txt2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.field .lab em { font-style: normal; font-size: 10px; color: var(--txt3); }
+.inp {
+  display: flex; align-items: center; background: var(--surface-alt);
+  border: 1px solid transparent; border-radius: 8px; height: 34px; overflow: hidden; transition: .15s;
+}
+.inp:focus-within { background: var(--surface); border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-ring); }
+.inp input[type=number], .inp input[type=text] {
+  width: 100%; min-width: 0; background: none; border: none; outline: none;
+  padding: 0 9px; font-size: 13.5px; font-weight: 600; color: var(--txt); height: 100%;
+}
+.inp input:disabled { color: var(--txt2); }
+.inp .u { font-size: 10.5px; color: var(--txt3); padding-right: 9px; white-space: nowrap; }
+.inp select, select.plain {
+  width: 100%; height: 34px; background: var(--surface-alt); border: 1px solid transparent;
+  border-radius: 8px; padding: 0 10px; font-size: 13px; font-weight: 600; color: var(--txt); outline: none;
+}
+.inp select { background: none; border-radius: 0; }
+select.plain:focus { background: var(--surface); border-color: var(--blue); }
+
+/* 苹果风滑块 */
+.range {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+  border-radius: 4px; background: var(--surface-hover); margin-top: 7px; outline: none;
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+  background: #FFFFFF; border: 1.5px solid var(--blue);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); cursor: pointer;
+}
+.range::-moz-range-thumb {
+  width: 15px; height: 15px; border-radius: 50%; background: #FFFFFF;
+  border: 1.5px solid var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,0.18); cursor: pointer;
+}
+
+/* 按钮与胶囊 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 600;
+  background: var(--surface-alt); color: var(--txt); transition: .15s; min-height: 34px;
+}
+.btn:hover { background: var(--surface-hover); }
+.btn:active { transform: scale(0.97); }
+.btn.pri { background: var(--blue); color: #FFFFFF; }
+.btn.pri:hover { background: var(--blue-hover); }
+.btn.soft { background: var(--blue-soft); color: var(--blue); }
+.btn.soft:hover { background: rgba(0, 122, 255, 0.16); }
+.btn.danger { background: rgba(255, 59, 48, 0.10); color: var(--red); }
+.btn.sm { padding: 4px 9px; min-height: 28px; font-size: 11px; border-radius: 7px; }
+.btn.full { width: 100%; }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.btnrow > .btn { flex: 1; min-width: calc(50% - 4px); }
+.btnrow > .btn.full { flex: 0 0 100%; min-width: 0; }
+
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; padding: 5px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 600;
+  color: var(--txt2); background: var(--surface-alt); border: 1px solid transparent; white-space: nowrap; transition: .15s;
+}
+.chip.on { background: var(--blue-soft); color: var(--blue); border-color: rgba(0, 122, 255, 0.25); }
+
+/* 开关 (iOS Switch) */
+.switch {
+  width: 40px; height: 24px; border-radius: 14px; background: #E5E5EA;
+  position: relative; transition: .2s; flex: none; cursor: pointer;
+}
+.switch i {
+  position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+  border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: .2s;
+}
+.switch.on { background: var(--blue); }
+.switch.on i { left: 18px; }
+.rowline {
+  display: flex; align-items: center; gap: 10px; padding: 8px 0;
+  border-bottom: 1px solid var(--line); font-size: 12.5px;
+}
+.rowline:last-child { border-bottom: none; }
+.rowline .n { flex: 1; color: var(--txt); font-weight: 500; }
+.rowline .v { color: var(--txt2); font-size: 12px; }
+
+/* 单元槽位条 */
+.way-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.way-card {
+  border: 1.5px solid var(--line); border-radius: 11px; padding: 9px 10px;
+  background: var(--surface); cursor: pointer; transition: .15s; text-align: left;
+}
+.way-card.active { border-color: var(--blue); background: var(--blue-soft); }
+.way-card.disabled { opacity: 0.5; }
+.way-card .wt { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--txt); }
+.way-card .ws { font-size: 10px; color: var(--txt2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill {
+  display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 9.5px; font-weight: 700;
+  background: var(--surface-alt); color: var(--txt2);
+}
+.pill.blue { background: var(--blue); color: #FFF; }
+.pill.green { background: rgba(52, 199, 89, 0.14); color: #1E8E3E; }
+.pill.red { background: rgba(255, 59, 48, 0.12); color: var(--red); }
+
+/* 数值网格与诊断框 */
+.kv {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+  background: var(--line); border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden; margin-top: 10px;
+}
+.kv > div { background: var(--surface); padding: 9px 11px; min-width: 0; }
+.kv span { display: block; font-size: 10.5px; color: var(--txt3); }
+.kv b { display: block; font-size: 14.5px; font-weight: 700; color: var(--txt); margin-top: 2px; }
+.kv b small { font-size: 10px; color: var(--txt3); font-weight: 500; margin-left: 2px; }
+.verdict {
+  margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 1.6;
+  background: var(--surface-alt); border-left: 3px solid var(--blue); color: var(--txt2);
+}
+.verdict b { color: var(--txt); }
+.verdict .tag {
+  display: inline-block; padding: 1px 7px; border-radius: 5px;
+  background: var(--blue-soft); color: var(--blue); font-size: 10.5px; font-weight: 700; margin-right: 6px;
+}
+.verdict.warn { border-left-color: var(--orange); }
+.verdict.bad { border-left-color: var(--red); }
+
+/* 刻度条与对比卡 */
+.gauge { position: relative; height: 8px; border-radius: 6px; background: var(--surface-alt); margin: 12px 0 6px; }
+.gauge .zone { position: absolute; top: 0; bottom: 0; }
+.gauge .zone:first-child { border-radius: 6px 0 0 6px; }
+.gauge .zone:nth-child(4) { border-radius: 0 6px 6px 0; }
+.gauge .pin {
+  position: absolute; top: -4px; width: 4px; height: 16px; border-radius: 2px;
+  background: var(--txt); box-shadow: 0 1px 4px rgba(0,0,0,0.3); transform: translateX(-50%); transition: left .25s;
+}
+.gauge-lbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--txt3); }
+.scorebar { height: 5px; border-radius: 4px; background: var(--surface-alt); overflow: hidden; margin-top: 6px; }
+.scorebar i { display: block; height: 100%; background: var(--blue); border-radius: 4px; transition: width .3s; }
+.cmpcard {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 11px; margin-bottom: 8px;
+}
+.cmpcard.best { border-color: var(--blue); background: rgba(0, 122, 255, 0.03); }
+.cmpcard .top { display: flex; align-items: center; gap: 8px; }
+.cmpcard .nm { font-size: 13px; font-weight: 700; color: var(--txt); flex: 1; }
+.cmpcard .sc { font-size: 18px; font-weight: 700; color: var(--blue); }
+.cmpcard .sc small { font-size: 10px; color: var(--txt3); font-weight: 500; }
+.cmpcard .desc { font-size: 11px; color: var(--txt2); margin-top: 3px; }
+.cmpcard .mini { display: flex; gap: 12px; margin-top: 7px; font-size: 11px; color: var(--txt2); flex-wrap: wrap; }
+.cmpcard .mini b { color: var(--txt); }
+
+/* PEQ 与无源网表行 */
+.peqrow { display: grid; grid-template-columns: 20px repeat(3, 1fr) 40px; gap: 6px; align-items: end; margin-bottom: 8px; }
+.peqrow button.idx { font-size: 16px; color: var(--txt3); padding-bottom: 6px; }
+.peqrow button.idx:hover { color: var(--red); }
+.peqrow .inp { height: 32px; }
+.peqrow .inp input { font-size: 12.5px; padding: 0 7px; }
+.netlist-area {
+  width: 100%; min-height: 115px; background: var(--surface-alt); border: 1px solid var(--line);
+  border-radius: 9px; padding: 9px 11px; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px; line-height: 1.6; color: var(--txt); outline: none; resize: vertical;
+}
+.netlist-area:focus { background: var(--surface); border-color: var(--blue); }
+
+
+/* 无源分频可视化元件卡片 */
+.mna-cards { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.mna-item {
+  background: var(--surface-alt); border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 11px;
+}
+.mna-item-top {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 5px;
+}
+.mna-badge {
+  width: 24px; height: 24px; border-radius: 6px; font-size: 11px; font-weight: 700;
+  display: grid; place-items: center; flex: none;
+}
+.mna-badge.L { background: rgba(0, 122, 255, 0.14); color: var(--blue); }
+.mna-badge.C { background: rgba(52, 199, 89, 0.16); color: #1E8E3E; }
+.mna-badge.R { background: rgba(255, 149, 0, 0.16); color: #C96A00; }
+.mna-item-name { font-size: 12px; font-weight: 700; color: var(--txt); }
+.mna-item-nodes { font-size: 10.5px; color: var(--txt3); flex: 1; font-family: ui-monospace, monospace; }
+.mna-item-val { display: flex; align-items: center; gap: 6px; width: 110px; }
+.mna-item-val .inp { height: 28px; background: var(--surface); border-color: var(--line); }
+.mna-item-val .inp input { font-size: 12px; padding: 0 6px; }
+.mna-item-val .inp .u { font-size: 10px; padding-right: 6px; }
+
+
+/* 自动优化器卡片样式 */
+.opt-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+}
+.opt-stat {
+  background: var(--surface-alt); border-radius: 9px; padding: 8px 10px; text-align: center;
+}
+.opt-stat span { display: block; font-size: 10px; color: var(--txt3); }
+.opt-stat b { display: block; font-size: 14px; font-weight: 700; color: var(--txt); margin-top: 2px; font-family: ui-monospace, "SF Mono", monospace; }
+.opt-stat.good b { color: var(--green); }
+
+/* 曲线画布 */
+.chartwrap {
+  position: relative; background: #FFFFFF; border: 1px solid var(--line);
+  border-radius: 12px; overflow: hidden;
+}
+canvas#chart { display: block; width: 100%; height: 340px; touch-action: none; }
+.charttip {
+  position: absolute; top: 10px; right: 12px; pointer-events: none;
+  background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px);
+  border: 1px solid var(--line-strong); border-radius: 9px; padding: 7px 10px;
+  font-size: 11px; line-height: 1.55; color: var(--txt2); box-shadow: var(--shadow); min-width: 128px;
+}
+.charttip b { color: var(--txt); }
+.legend { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+.lg {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 7px;
+  background: var(--surface-alt); border: 1px solid transparent; font-size: 11px; font-weight: 500; color: var(--txt3);
+}
+.lg.on { background: var(--surface); border-color: var(--line-strong); color: var(--txt); }
+.lg i { width: 12px; height: 3px; border-radius: 2px; display: block; }
+.chartfoot { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--txt3); margin-top: 7px; }
+
+/* 文本输出与表格 */
+.out {
+  background: var(--surface-alt); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  font-size: 11.5px; line-height: 1.65; color: var(--txt2); white-space: pre-wrap; word-break: break-word;
+  max-height: 300px; overflow: auto; margin-top: 9px; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+.out b { color: var(--txt); }
+table.calc { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 8px; }
+table.calc th, table.calc td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+table.calc th { color: var(--txt3); font-weight: 600; font-size: 10.5px; }
+table.calc td { color: var(--txt2); }
+table.calc td:last-child, table.calc th:last-child { text-align: right; color: var(--txt); font-weight: 600; }
+
+/* 底部导航（移动端） */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 1px solid var(--line);
+  padding-bottom: var(--safe-b);
+}
+.tabbar button {
+  padding: 8px 2px 7px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: var(--txt3); font-size: 10px; font-weight: 600; transition: .15s;
+}
+.tabbar button svg { width: 20px; height: 20px; }
+.tabbar button.on { color: var(--blue); }
+
+/* 弹层与提示 */
+.toast {
+  position: fixed; left: 50%; top: calc(108px + var(--safe-t)); transform: translate(-50%, -10px);
+  background: rgba(29, 29, 31, 0.92); color: #FFFFFF; border-radius: 10px;
+  padding: 8px 16px; font-size: 12px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  z-index: 100; opacity: 0; pointer-events: none; transition: .22s; max-width: 88%; text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.modal {
+  position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.35);
+  display: none; align-items: center; justify-content: center; padding: 16px;
+  backdrop-filter: blur(4px);
+}
+.modal.show { display: flex; }
+.sheet {
+  width: 100%; max-width: 560px; background: var(--surface); border-radius: 16px;
+  padding: 18px; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.16); max-height: 86vh; overflow: auto;
+}
+.sheet h3 { font-size: 16px; font-weight: 700; color: var(--txt); margin-bottom: 10px; }
+.sheet p { font-size: 12.5px; color: var(--txt2); line-height: 1.65; margin-bottom: 8px; }
+.sheet code { background: var(--surface-alt); padding: 1px 5px; border-radius: 4px; color: var(--blue); font-family: ui-monospace, monospace; font-size: 11.5px; }
+.sheet textarea.tsarea {
+  width: 100%; min-height: 140px; background: var(--surface-alt); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px; font-family: ui-monospace, monospace; font-size: 12px; outline: none;
+}
+.sheet textarea.tsarea:focus { background: var(--surface); border-color: var(--blue); }
+.footer { text-align: center; font-size: 11px; color: var(--txt3); padding: 8px 0 12px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== 粘性头部 ===================== -->
+<div class="stickyhead">
+  <header class="appbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </div>
+      <div>
+        <div class="t1">KAKA STUDIO PRO</div>
+        <div class="t2">全频段复数仿真 · VituixCAD 对齐内核 · V8</div>
+      </div>
+    </div>
+
+    <nav class="desktop-nav" id="desktopNav">
+      <button class="on" data-page="driver">单元</button>
+      <button data-page="box" class="">箱体与障板</button>
+      <button data-page="dsp" class="">分频与 DSP</button>
+      <button data-page="curve" class="">全屏曲线</button>
+      <button data-page="tools" class="">工具与导出</button>
+    </nav>
+
+    <div class="sp"></div>
+    <button class="iconbtn" data-act="help" title="原理说明">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9a2.5 2.5 0 1 1 3.6 2.2c-.9.5-1.2 1-1.2 2" stroke-linecap="round"></path><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"></circle></svg>
+      <span>说明</span>
+    </button>
+    <button class="iconbtn" data-act="data" title="工程与数据">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"></path><circle cx="8" cy="7" r="1.6" fill="currentColor" stroke="none"></circle><circle cx="16" cy="12" r="1.6" fill="currentColor" stroke="none"></circle></svg>
+      <span>工程</span>
+    </button>
+  </header>
+
+  <div class="readout-wrap">
+    <div class="readout">
+      <div class="cell accent"><span>系统 F3 下潜</span><b class="num" data-out="f3" data-dp="1">287.1</b><i>Hz</i></div>
+      <div class="cell"><span>调谐 Fb / 分频</span><b class="num" data-out="fbStr">46 / 2400</b><i>Hz</i></div>
+      <div class="cell"><span>净容积 Vb</span><b class="num" data-out="vb" data-dp="2">11.50</b><i>L</i></div>
+      <div class="cell" id="cellZmin"><span>最低阻抗 Zmin</span><b class="num" data-out="zMin" data-dp="2">6.23</b><i>Ω</i></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 主工作区 ===================== -->
+<div class="workspace" id="workspace">
+  <div class="controls-col">
+
+    <!-- =========================================================
+         PAGE 1 · 单元 (Driver & Data)
+    ========================================================= -->
+    <section class="page active" id="page-driver">
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>多单元槽位与 3D 坐标</h2><span class="sub" id="activeWayLbl">Way 1 · 5.25寸中低音</span><button class="help" data-help="ways">?</button></div>
+        <div class="way-bar" id="wayBar">
+    <button class="way-card active" data-select-way="0">
+      <div class="wt"><span>Way 1</span><span class="pill green">ON</span></div>
+      <div class="ws">5.25寸中低音</div>
+    </button>
+    <button class="way-card" data-select-way="1">
+      <div class="wt"><span>Way 2</span><span class="pill green">ON</span></div>
+      <div class="ws">1寸球顶高音</div>
+    </button>
+    <button class="way-card disabled" data-select-way="2">
+      <div class="wt"><span>Way 3</span><span class="pill ">OFF</span></div>
+      <div class="ws">8寸超低音</div>
+    </button></div>
+        <div class="rowline">
+          <div class="n">启用当前单元槽位</div>
+          <div class="switch on" id="wayEnSw" data-act="way-toggle-en"><i></i></div>
+        </div>
+        <div class="rowline">
+          <div class="n">反相极性 (180° Invert)</div>
+          <div class="switch" id="wayInvSw" data-act="way-toggle-inv"><i></i></div>
+        </div>
+        <div class="fields cols3" style="margin-top:10px">
+          <div class="field"><div class="lab"><span>X 水平</span><em>mm</em></div><div class="inp"><input type="number" data-way="x" step="1" value="0"></div></div>
+          <div class="field"><div class="lab"><span>Y 垂直</span><em>mm</em></div><div class="inp"><input type="number" data-way="y" step="1" value="-75"></div></div>
+          <div class="field"><div class="lab"><span>Z 声学深</span><em>mm</em></div><div class="inp"><input type="number" data-way="z" step="1" value="18"></div></div>
+          <div class="field"><div class="lab"><span>电平微调</span><em>dB</em></div><div class="inp"><input type="number" data-way="gain" step="0.5" value="0"></div></div>
+          <div class="field"><div class="lab"><span>电延时</span><em>ms</em></div><div class="inp"><input type="number" data-way="delay" step="0.02" value="0"></div></div>
+          <div class="field"><div class="lab"><span>高频滚降</span><em>Hz</em></div><div class="inp"><input type="number" data-way="hfRoll" step="100" value="4200"></div></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn soft" data-act="import-frd">导入实测 .FRD</button>
+          <button class="btn soft" data-act="import-zma">导入实测 .ZMA</button>
+          <button class="btn" data-act="clear-frdzma">清除实测(用解析模型)</button>
+        </div>
+        <div class="hint" id="frdStatus">当前使用 T/S + 活塞辐射复数解析模型（48 PPO，10Hz–20kHz）。</div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>扬声器型号库</h2><span class="sub" id="libCount">5 组</span><button class="help" data-help="ts">?</button></div>
+        <div class="chips" id="presetChips"><button class="chip" data-preset="0">5.25寸中低音</button><button class="chip" data-preset="1">1寸球顶高音</button><button class="chip" data-preset="2">3寸全频单元</button><button class="chip" data-preset="3">6.5寸低音</button><button class="chip" data-preset="4">8寸超低音</button></div>
+        <select class="plain" id="libSel" style="margin-bottom:8px"><option value="" selected="selected">更多扬声器</option></select>
+        <div class="btnrow">
+          <button class="btn" data-act="lib-save">另存型号</button>
+          <button class="btn" data-act="lib-del">删除型号</button>
+          <button class="btn soft" data-act="ts-file-import">导入 T/S 文本文件</button>
+          <button class="btn pri" data-act="ts-open">粘贴 T/S 文本</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>Thiele / Small 参数</h2><span class="sub">当前槽位</span></div>
+        <div class="fields">
+          <div class="field"><div class="lab"><span>Fs 谐振频率</span><em>Hz</em></div><div class="inp"><input type="number" data-way="Fs" step="0.5" value="46"><span class="u">Hz</span></div><input class="range" type="range" data-way="Fs" min="18" max="2000" step="1" value="46"></div>
+          <div class="field"><div class="lab"><span>Qts 总品质因数</span><em>—</em></div><div class="inp"><input type="number" data-way="Qts" step="0.01" value="0.36"><span class="u">—</span></div><input class="range" type="range" data-way="Qts" min="0.15" max="1.4" step="0.01" value="0.36"></div>
+          <div class="field"><div class="lab"><span>Vas 等效容积</span><em>L</em></div><div class="inp"><input type="number" data-way="Vas" step="0.1" value="12.5"><span class="u">L</span></div><input class="range" type="range" data-way="Vas" min="0.01" max="150" step="0.1" value="12.51"></div>
+          <div class="field"><div class="lab"><span>Sd 振膜面积</span><em>cm²</em></div><div class="inp"><input type="number" data-way="Sd" step="0.5" value="86"><span class="u">cm²</span></div><input class="range" type="range" data-way="Sd" min="3" max="800" step="0.5" value="86"></div>
+          <div class="field"><div class="lab"><span>Xmax 线性冲程</span><em>mm</em></div><div class="inp"><input type="number" data-way="Xmax" step="0.1" value="5"><span class="u">mm</span></div></div>
+          <div class="field"><div class="lab"><span>Re 直流阻抗</span><em>Ω</em></div><div class="inp"><input type="number" data-way="Re" step="0.1" value="5.8"><span class="u">Ω</span></div></div>
+          <div class="field"><div class="lab"><span>灵敏度 1W/1m</span><em>dB</em></div><div class="inp"><input type="number" data-way="sens" step="0.5" value="86.5"><span class="u">dB</span></div></div>
+          <div class="field"><div class="lab"><span>Le 音圈电感</span><em>mH</em></div><div class="inp"><input type="number" data-way="Le" step="0.05" value="0.45"><span class="u">mH</span></div></div>
+          <div class="field"><div class="lab"><span>Qms 机械 Q</span><em>—</em></div><div class="inp"><input type="number" data-way="Qms" step="0.1" value="3.8"><span class="u">—</span></div></div>
+          <div class="field"><div class="lab"><span>Qes 电气 Q</span><em>—</em></div><div class="inp"><input type="number" data-way="Qes" step="0.01" value="0.4"><span class="u">—</span></div></div>
+          <div class="field"><div class="lab"><span>BL 力因子</span><em>T·m</em></div><div class="inp"><input type="number" data-way="BL" step="0.1" value="7.1"><span class="u">Tm</span></div></div>
+          <div class="field"><div class="lab"><span>Pe 额定功率</span><em>W</em></div><div class="inp"><input type="number" data-way="Pe" step="1" value="60"><span class="u">W</span></div></div>
+          <div class="field"><div class="lab"><span>单元数量</span><em>只</em></div><div class="inp"><input type="number" data-way="count" step="1" value="1"><span class="u">只</span></div></div>
+          <div class="field"><div class="lab"><span>连接方式</span><em>—</em></div><div class="inp"><select data-way="wiring"><option value="parallel" selected="selected">并联</option><option value="series">串联</option><option value="series-parallel">串并联(4只)</option></select></div></div>
+        </div>
+        <div class="hint">Qts 可由 Qms / Qes 自动推导：<button class="btn sm soft" data-act="derive-qts" style="margin-left:4px">用 Qms·Qes 反算</button></div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>Qts 箱体适配诊断 &amp; 物理下限</h2><button class="help" data-help="qts">?</button></div>
+        <div class="gauge" id="qtsGauge">
+          <div class="zone" style="left:0;width:20%;background:#007AFF;opacity:.35"></div>
+          <div class="zone" style="left:20%;width:20%;background:#34C759;opacity:.35"></div>
+          <div class="zone" style="left:40%;width:20%;background:#FF9500;opacity:.35"></div>
+          <div class="zone" style="left:60%;width:40%;background:#FF3B30;opacity:.30"></div>
+          <div class="pin" id="qtsPin" style="left: 20%;"></div>
+        </div>
+        <div class="gauge-lbl"><span>0.2 倒相</span><span>0.4 通用</span><span>0.6 密闭/PR</span><span>1.2 高Q</span></div>
+        <div class="verdict" id="qtsVerdict"><span class="tag">Qts 0.360</span><b>通用阻尼 · 倒相 / 密闭皆可</b>。等效 Vas=12.50 L，Sd=86.0 cm²，Re=5.80 Ω。</div>
+        <div class="divider"></div>
+        <div class="fields">
+          <div class="field"><div class="lab"><span>目标声压级</span><em>dB</em></div><div class="inp"><input type="number" data-bind="limit.targetSPL" step="1" value="85"><span class="u">dB</span></div></div>
+          <div class="field"><div class="lab"><span>聆听距离</span><em>m</em></div><div class="inp"><input type="number" data-bind="limit.distance" step="0.1" value="2"><span class="u">m</span></div></div>
+        </div>
+        <div class="verdict" id="limitVerdict"><span class="tag">冲程下限</span>目标 85 dB @ 2 m 下，Way 1 线性不失真下限约为 <b>78.6 Hz</b>。</div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PAGE 2 · 箱体与障板 (Box & Baffle)
+    ========================================================= -->
+    <section class="page" id="page-box">
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>障板衍射建模 (Baffle Diffraction)</h2><button class="help" data-help="baffle">?</button></div>
+        <div class="rowline">
+          <div class="n">叠加障板阶跃与边缘衍射响应</div>
+          <div class="switch on" id="baffleSw" data-act="baffle-toggle"><i></i></div>
+        </div>
+        <div class="fields" style="margin-top:10px">
+          <div class="field"><div class="lab"><span>前面板宽度 W</span><em>cm</em></div><div class="inp"><input type="number" data-bind="baffle.w" step="0.5" value="20"><span class="u">cm</span></div><input class="range" type="range" data-bind="baffle.w" min="8" max="60" step="0.5" value="20"></div>
+          <div class="field"><div class="lab"><span>前面板高度 H</span><em>cm</em></div><div class="inp"><input type="number" data-bind="baffle.h" step="0.5" value="34"><span class="u">cm</span></div><input class="range" type="range" data-bind="baffle.h" min="8" max="120" step="0.5" value="34"></div>
+          <div class="field"><div class="lab"><span>单元水平偏心 dX</span><em>cm</em></div><div class="inp"><input type="number" data-bind="baffle.dx" step="0.2" value="0"><span class="u">cm</span></div></div>
+          <div class="field"><div class="lab"><span>单元垂直偏心 dY</span><em>cm</em></div><div class="inp"><input type="number" data-bind="baffle.dy" step="0.2" value="2"><span class="u">cm</span></div></div>
+          <div class="field wide"><div class="lab"><span>边缘倒角平滑系数</span><em>0=直角 · 1=大圆角</em></div><div class="inp"><input type="number" data-bind="baffle.edgeSmooth" step="0.05" value="0.25"><span class="u">—</span></div><input class="range" type="range" data-bind="baffle.edgeSmooth" min="0" max="0.85" step="0.05" value="0.25"></div>
+        </div>
+        <div class="verdict" id="baffleVerdict"><span class="tag">障板阶跃</span>面板 20 × 34 cm，-3dB 阶跃中心约 <b>575 Hz</b>，已将边缘二次衍射叠加至单元复声压。</div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>箱体设计 (作用于低音 / Way 1)</h2><span class="sub" id="boxTypeLbl">倒相箱</span></div>
+        <div class="seg" id="boxSeg">
+          <button data-boxtype="sealed">密闭箱</button>
+          <button data-boxtype="vented" class="on">倒相箱</button>
+          <button data-boxtype="pr">被动辐射器</button>
+        </div>
+
+        <div class="fields">
+          <div class="field"><div class="lab"><span>净容积 Vb</span><em>L</em></div><div class="inp"><input type="number" data-bind="box.Vb" step="0.2" value="11.5"><span class="u">L</span></div><input class="range" type="range" data-bind="box.Vb" min="0.2" max="120" step="0.2" value="11.6"></div>
+          <div class="field"><div class="lab"><span>吸音棉填充</span><em>%</em></div><div class="inp"><input type="number" data-bind="box.stuffing" step="5" value="20"><span class="u">%</span></div><input class="range" type="range" data-bind="box.stuffing" min="0" max="100" step="5" value="20"></div>
+        </div>
+        <div class="hint" id="effVbHint">吸音棉 20%：物理容积 <b>11.50 L</b> → 等效容积 <b>12.51 L</b></div>
+
+        <div id="box-sealed" class="hidden">
+          <div class="sec-t">密闭箱参数</div>
+          <div class="fields">
+            <div class="field"><div class="lab"><span>目标 Qtc</span><em>—</em></div><div class="inp"><input type="number" data-bind="box.sealedQtc" step="0.01" value="0.707"><span class="u">—</span></div></div>
+            <div class="field"><div class="lab"><span>实际 Qtc</span><em>实时</em></div><div class="inp"><input type="number" data-out="qtc" data-dp="3" disabled="disabled" value="0.509"><span class="u">—</span></div></div>
+          </div>
+          <div class="btnrow"><button class="btn soft full" data-act="sealed-solve">按目标 Qtc 反算容积</button></div>
+        </div>
+
+        <div id="box-vented">
+          <div class="sec-t">倒相管参数</div>
+          <div class="fields">
+            <div class="field"><div class="lab"><span>管内径 D</span><em>cm</em></div><div class="inp"><input type="number" data-bind="box.portDia" step="0.1" value="4.5"><span class="u">cm</span></div></div>
+            <div class="field"><div class="lab"><span>管长 L</span><em>cm</em></div><div class="inp"><input type="number" data-bind="box.portLen" step="0.2" value="14.5"><span class="u">cm</span></div></div>
+            <div class="field"><div class="lab"><span>管数量 N</span><em>只</em></div><div class="inp"><input type="number" data-bind="box.portNum" step="1" value="1"><span class="u">只</span></div></div>
+            <div class="field"><div class="lab"><span>末端修正 k</span><em>—</em></div><div class="inp"><select data-bind="box.endCorr"><option value="0.61">一端自由 0.61</option><option value="0.73" selected="selected">法兰+自由 0.73</option><option value="0.85">两端自由 0.85</option></select></div></div>
+            <div class="field"><div class="lab"><span>箱体损耗 QL</span><em>—</em></div><div class="inp"><input type="number" data-bind="box.QL" step="0.5" value="7"><span class="u">—</span></div></div>
+            <div class="field"><div class="lab"><span>目标调谐 Fb</span><em>Hz</em></div><div class="inp"><input type="number" data-bind="box.targetFb" step="1" value="48"><span class="u">Hz</span></div></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn pri" data-act="port-solve-len">按目标 Fb 求管长</button>
+            <button class="btn" data-act="port-recommend">推荐倒相参数</button>
+          </div>
+        </div>
+
+        <div id="box-pr" class="hidden">
+          <div class="sec-t">被动辐射器参数</div>
+          <div class="fields">
+            <div class="field"><div class="lab"><span>Sd_pr 单只面积</span><em>cm²</em></div><div class="inp"><input type="number" data-bind="box.prSd" step="1" value="120"><span class="u">cm²</span></div></div>
+            <div class="field"><div class="lab"><span>PR 数量</span><em>只</em></div><div class="inp"><input type="number" data-bind="box.prCount" step="1" value="1"><span class="u">只</span></div></div>
+            <div class="field"><div class="lab"><span>Mmd 自身质量</span><em>g/只</em></div><div class="inp"><input type="number" data-bind="box.prMmd" step="1" value="25"><span class="u">g</span></div></div>
+            <div class="field"><div class="lab"><span>额外配重</span><em>g/只</em></div><div class="inp"><input type="number" data-bind="box.prAdded" step="1" value="35"><span class="u">g</span></div></div>
+            <div class="field"><div class="lab"><span>Qmp 机械 Q</span><em>—</em></div><div class="inp"><input type="number" data-bind="box.Qmp" step="0.5" value="5"><span class="u">—</span></div></div>
+            <div class="field"><div class="lab"><span>目标调谐 Fb</span><em>Hz</em></div><div class="inp"><input type="number" data-bind="box.targetFb" step="1" value="48"><span class="u">Hz</span></div></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn pri" data-act="pr-solve-mass">按目标 Fb 求配重</button>
+            <button class="btn" data-act="pr-recommend">推荐 PR 参数</button>
+          </div>
+        </div>
+
+        <div class="kv">
+          <div><span>F3 (−3dB)</span><b data-out="f3" data-dp="1">287.1<small>Hz</small></b></div>
+          <div><span>调谐 Fb / Fc</span><b data-out="fb" data-dp="1">46.2<small>Hz</small></b></div>
+          <div><span>群延迟峰值</span><b data-out="gd" data-dp="1">14.0<small>ms</small></b></div>
+          <div><span>管内风速 @Fb</span><b data-out="portVel" data-dp="1">7.8<small>m/s</small></b></div>
+          <div><span>F3 处位移 (1W)</span><b data-out="xF3" data-dp="2">0.22<small>mm</small></b></div>
+          <div><span>40Hz 最大 SPL</span><b data-out="spl40" data-dp="1">76.1<small>dB</small></b></div>
+        </div>
+        <div class="verdict" id="boxVerdict"><span class="tag">箱体评估</span>F3 = <b>287.1 Hz</b>，群延迟峰值 14.0 ms。倒相管风速 7.8 m/s (Mach 0.023)，风速安全。</div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>智能方案对比 &amp; 目标反算向导</h2></div>
+        <div class="chips" id="prefChips">
+          <button class="chip on" data-pref="balanced">均衡</button>
+          <button class="chip" data-pref="depth">下潜优先</button>
+          <button class="chip" data-pref="compact">体积优先</button>
+          <button class="chip" data-pref="dynamic">大动态</button>
+        </div>
+        <div id="cmpCards">
+    <div class="cmpcard">
+      <div class="top">
+        <div class="nm">密闭箱 Sealed</div>
+        <span class="pill ">Qtc 0.79 · 紧凑微隆</span>
+        
+        <div class="sc num">59<small>/100</small></div>
+      </div>
+      <div class="scorebar"><i style="width:59%"></i></div>
+      <div class="mini">
+        <span>Vb <b>3.0 L</b></span>
+        <span>Fb/Fc <b>101.6 Hz</b></span>
+        <span>F3 <b>91.6 Hz</b></span>
+        <span>隆起 <b>+0.2 dB</b></span>
+        <span>GD <b>2.8 ms</b></span>
+        <span>动态 <b>87 dB</b></span>
+      </div>
+      <div class="desc">Qtc=0.79，瞬态最干脆、无风噪；下潜较保守，适合搭配 DSP 低频扩展。</div>
+      <div class="btnrow"><button class="btn sm soft full" data-apply="sealed">应用此箱体与结构参数</button></div>
+    </div>
+    <div class="cmpcard best">
+      <div class="top">
+        <div class="nm">倒相箱 Vented</div>
+        <span class="pill ">QB3 紧凑平坦</span>
+        <span class="pill blue">推荐</span>
+        <div class="sc num">64<small>/100</small></div>
+      </div>
+      <div class="scorebar"><i style="width:64%"></i></div>
+      <div class="mini">
+        <span>Vb <b>8.8 L</b></span>
+        <span>Fb/Fc <b>48.8 Hz</b></span>
+        <span>F3 <b>50.4 Hz</b></span>
+        <span>隆起 <b>+0.0 dB</b></span>
+        <span>GD <b>11.4 ms</b></span>
+        <span>动态 <b>89 dB</b></span>
+      </div>
+      <div class="desc">建议管径 Ø3.2cm×1 · 长 8.2cm (Mach 0.048) · 结构可行。</div>
+      <div class="btnrow"><button class="btn sm soft full" data-apply="vented">应用此箱体与结构参数</button></div>
+    </div>
+    <div class="cmpcard">
+      <div class="top">
+        <div class="nm">被动辐射器 PR</div>
+        <span class="pill ">均衡对齐</span>
+        
+        <div class="sc num">63<small>/100</small></div>
+      </div>
+      <div class="scorebar"><i style="width:63%"></i></div>
+      <div class="mini">
+        <span>Vb <b>8.8 L</b></span>
+        <span>Fb/Fc <b>48.8 Hz</b></span>
+        <span>F3 <b>52.4 Hz</b></span>
+        <span>隆起 <b>+0.0 dB</b></span>
+        <span>GD <b>10.5 ms</b></span>
+        <span>动态 <b>88 dB</b></span>
+      </div>
+      <div class="desc">建议 PR 141.9cm²×1 · 配重 1g；无风噪，适合小容积深潜。</div>
+      <div class="btnrow"><button class="btn sm soft full" data-apply="pr">应用此箱体与结构参数</button></div>
+    </div></div>
+        <div class="divider"></div>
+        <div class="fields">
+          <div class="field"><div class="lab"><span>目标 F3</span><em>Hz</em></div><div class="inp"><input type="number" data-bind="wizard.f3" step="1" value="45"><span class="u">Hz</span></div></div>
+          <div class="field"><div class="lab"><span>容积上限</span><em>L</em></div><div class="inp"><input type="number" data-bind="wizard.vbMax" step="0.5" value="18"><span class="u">L</span></div></div>
+        </div>
+        <div class="btnrow"><button class="btn pri full" data-act="wizard-run">网格搜索并应用最优箱体</button></div>
+        <div class="hint" id="wizardOut">输入目标 F3 与容积上限，自动寻找最接近且冲程安全的箱型与调谐参数。</div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PAGE 3 · 分频与 DSP (Crossover & DSP)
+    ========================================================= -->
+    <section class="page" id="page-dsp">
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>分频架构模式</h2><span class="sub" id="dspWaySub">当前编辑: Way 1</span><button class="help" data-help="mna">?</button></div>
+        <div class="seg" id="xoModeSeg">
+          <button data-xomode="active" class="on">有源 DSP 分频</button>
+          <button data-xomode="passive">无源 MNA 求解</button>
+          <button data-xomode="hybrid">混合模式</button>
+        </div>
+
+        <!-- 有源分频 -->
+        <div id="activeXoBox">
+          <div class="sec-t">当前槽位电子分频 (Biquad IIR)</div>
+          <div class="fields">
+            <div class="field">
+              <div class="lab"><span>高通 HPF 拓扑</span><em>—</em></div>
+              <div class="inp"><select data-wayxo="hpfType">
+                <option value="none" selected="selected">直通 Bypass</option>
+                <option value="bw1">BW 1阶 (6dB)</option>
+                <option value="bw2">BW 2阶 (12dB)</option>
+                <option value="lr2">LR 2阶 (12dB)</option>
+                <option value="bw4">BW 4阶 (24dB)</option>
+                <option value="lr4">LR 4阶 (24dB)</option>
+              </select></div>
+            </div>
+            <div class="field"><div class="lab"><span>HPF 频率</span><em>Hz</em></div><div class="inp"><input type="number" data-wayxo="hpfFreq" step="10" value="40"><span class="u">Hz</span></div></div>
+            <div class="field">
+              <div class="lab"><span>低通 LPF 拓扑</span><em>—</em></div>
+              <div class="inp"><select data-wayxo="lpfType">
+                <option value="none">直通 Bypass</option>
+                <option value="bw1">BW 1阶 (6dB)</option>
+                <option value="bw2">BW 2阶 (12dB)</option>
+                <option value="lr2">LR 2阶 (12dB)</option>
+                <option value="bw4">BW 4阶 (24dB)</option>
+                <option value="lr4" selected="selected">LR 4阶 (24dB)</option>
+              </select></div>
+            </div>
+            <div class="field"><div class="lab"><span>LPF 频率</span><em>Hz</em></div><div class="inp"><input type="number" data-wayxo="lpfFreq" step="10" value="2400"><span class="u">Hz</span></div></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn soft" data-act="xo-preset-2way">一键 2.5kHz LR4 二分频</button>
+            <button class="btn" data-act="xo-preset-full">一键全频直通</button>
+          </div>
+        </div>
+
+        <!-- 无源 MNA 网表 -->
+        <div id="passiveXoBox" class="hidden">
+          <div class="sec-t">无源分频 MNA 节点网表 (代入真实复阻抗)</div>
+          <div class="chips">
+            <button class="chip" data-mnatpl="lp2">2阶低通 (LP2)</button>
+            <button class="chip" data-mnatpl="hp2">2阶高通 (HP2)</button>
+            <button class="chip" data-mnatpl="hp2_lpad">HP2 + L-Pad衰减</button>
+            <button class="chip" data-mnatpl="lp2_zobel">LP2 + Zobel补偿</button>
+            <button class="chip" data-mnatpl="bypass">直连</button>
+          </div>
+          <div class="mna-cards" id="mnaCards">
+      <div class="mna-item">
+        <div class="mna-item-top">
+          <div class="mna-badge L">L</div>
+          <div class="mna-item-name">L1</div>
+          <div class="mna-item-nodes">节点 1 → 2</div>
+          <div class="mna-item-val">
+            <div class="inp"><input type="number" data-mnaline="0" data-mnaunit="mH" value="1" step="0.02"><span class="u">mH</span></div>
+          </div>
+        </div>
+        <input class="range" type="range" data-mnaline="0" data-mnaunit="mH" min="0.05" max="6" step="0.02" value="1.01">
+      </div>
+      <div class="mna-item">
+        <div class="mna-item-top">
+          <div class="mna-badge C">C</div>
+          <div class="mna-item-name">C1</div>
+          <div class="mna-item-nodes">节点 2 → 0</div>
+          <div class="mna-item-val">
+            <div class="inp"><input type="number" data-mnaline="1" data-mnaunit="uF" value="12" step="0.2"><span class="u">uF</span></div>
+          </div>
+        </div>
+        <input class="range" type="range" data-mnaline="1" data-mnaunit="uF" min="0.5" max="68" step="0.2" value="12.1">
+      </div></div>
+          <details style="margin-top:6px">
+            <summary style="font-size:11.5px;font-weight:600;color:var(--blue);cursor:pointer;margin-bottom:6px">展开 / 编辑原始 MNA 节点网表</summary>
+            <textarea class="netlist-area" id="mnaNetlist" spellcheck="false">L1 1 2 1.0mH 0.35
+C1 2 0 12uF 0.05
+D 2 0</textarea>
+            <div class="hint">格式：<code>类型 节点A 节点B 数值 [寄生DCR/ESR]</code>。节点 <code>1</code>=功放输入，<code>0</code>=地(GND)，<code>D</code>=接单元两端(支持 mH/uF/Ω)。</div>
+          </details>
+          <div class="btnrow" style="margin-top:8px">
+            <button class="btn soft" data-act="mc-run">蒙特卡洛 ±5% 容差分析 (24次)</button>
+            <button class="btn" data-act="mc-clear">清除容差包络</button>
+          </div>
+          <div class="verdict" id="mnaVerdict"><span class="tag">MNA 求解器</span>已解析 <b>0</b> 个无源元件，代入真实复阻抗。系统最低阻抗 <b>6.23 Ω</b> @ 409 Hz。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>全局次声保护 HPF &amp; Linkwitz 变换</h2></div>
+        <div class="rowline">
+          <div class="n">启用全局次声保护 HPF (LR4)</div>
+          <div class="switch" id="hpfSw" data-act="hpf-toggle"><i></i></div>
+        </div>
+        <div class="fields" style="margin-top:8px">
+          <div class="field wide"><div class="lab"><span>保护截止频率</span><em>Hz</em></div><div class="inp"><input type="number" data-bind="dsp.hpfFreq" step="1" value="35"><span class="u">Hz</span></div><input class="range" type="range" data-bind="dsp.hpfFreq" min="12" max="100" step="1" value="35"></div>
+        </div>
+        <div class="divider"></div>
+        <div class="rowline">
+          <div class="n">启用 Linkwitz 变换 (仅密闭箱生效)</div>
+          <div class="switch" id="ltSw" data-act="lt-toggle"><i></i></div>
+        </div>
+        <div class="fields" style="margin-top:8px">
+          <div class="field"><div class="lab"><span>目标 Fp</span><em>Hz</em></div><div class="inp"><input type="number" data-bind="dsp.ltF3" step="1" value="35"><span class="u">Hz</span></div></div>
+          <div class="field"><div class="lab"><span>目标 Qp</span><em>—</em></div><div class="inp"><input type="number" data-bind="dsp.ltQ" step="0.01" value="0.707"><span class="u">—</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>全局参量均衡 PEQ (Biquad)</h2><span class="sub" id="peqCount">0 / 3 段启用</span></div>
+        <div id="peqList">
+    <div class="peqrow">
+      <button class="idx" data-peq-del="0" title="删除">×</button>
+      <div class="field"><div class="lab"><span>频率</span><em>Hz</em></div><div class="inp"><input type="number" data-peq="0.f" value="120" step="10"></div></div>
+      <div class="field"><div class="lab"><span>增益</span><em>dB</em></div><div class="inp"><input type="number" data-peq="0.g" value="-2.5" step="0.5"></div></div>
+      <div class="field"><div class="lab"><span>Q</span><em>—</em></div><div class="inp"><input type="number" data-peq="0.q" value="1.5" step="0.1"></div></div>
+      <div class="switch" data-peq-toggle="0"><i></i></div>
+    </div>
+    <div class="peqrow">
+      <button class="idx" data-peq-del="1" title="删除">×</button>
+      <div class="field"><div class="lab"><span>频率</span><em>Hz</em></div><div class="inp"><input type="number" data-peq="1.f" value="850" step="10"></div></div>
+      <div class="field"><div class="lab"><span>增益</span><em>dB</em></div><div class="inp"><input type="number" data-peq="1.g" value="-1.5" step="0.5"></div></div>
+      <div class="field"><div class="lab"><span>Q</span><em>—</em></div><div class="inp"><input type="number" data-peq="1.q" value="1.2" step="0.1"></div></div>
+      <div class="switch" data-peq-toggle="1"><i></i></div>
+    </div>
+    <div class="peqrow">
+      <button class="idx" data-peq-del="2" title="删除">×</button>
+      <div class="field"><div class="lab"><span>频率</span><em>Hz</em></div><div class="inp"><input type="number" data-peq="2.f" value="3500" step="10"></div></div>
+      <div class="field"><div class="lab"><span>增益</span><em>dB</em></div><div class="inp"><input type="number" data-peq="2.g" value="1" step="0.5"></div></div>
+      <div class="field"><div class="lab"><span>Q</span><em>—</em></div><div class="inp"><input type="number" data-peq="2.q" value="1.4" step="0.1"></div></div>
+      <div class="switch" data-peq-toggle="2"><i></i></div>
+    </div></div>
+        <div class="btnrow">
+          <button class="btn" data-act="peq-add">+ 添加频段</button>
+          <button class="btn pri" data-act="peq-flatten">自动压平最大隆起</button>
+          <button class="btn" data-act="peq-clear">全部关闭</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>自动分频与均衡优化器 (Optimizer)</h2><span class="sub">多目标寻优</span><button class="help" data-help="opt">?</button></div>
+        <div class="seg" id="optModeSeg">
+          <button data-optmode="peq" class="on">自动 PEQ 拉直</button>
+          <button data-optmode="passive">无源 R/L/C 寻优</button>
+          <button data-optmode="phase">分频相位对齐</button>
+        </div>
+        <div class="fields">
+          <div class="field"><div class="lab"><span>优化起始频率</span><em>Hz</em></div><div class="inp"><input type="number" data-bind="opt.fLow" step="10" value="120"><span class="u">Hz</span></div></div>
+          <div class="field"><div class="lab"><span>优化截止频率</span><em>Hz</em></div><div class="inp"><input type="number" data-bind="opt.fHigh" step="100" value="16000"><span class="u">Hz</span></div></div>
+          <div class="field"><div class="lab"><span>目标曲线斜率</span><em>dB/oct</em></div><div class="inp"><input type="number" data-bind="opt.tilt" step="0.1" value="0"><span class="u">dB/oct</span></div></div>
+          <div class="field"><div class="lab"><span>最低阻抗下限</span><em>Ω (无源约束)</em></div><div class="inp"><input type="number" data-bind="opt.zMinFloor" step="0.2" value="4"><span class="u">Ω</span></div></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn pri" data-act="opt-run">开始自动优化</button>
+          <button class="btn" data-act="opt-undo" id="btnOptUndo">撤销上次优化</button>
+        </div>
+        <div class="opt-stats" id="optStats">
+          <div class="opt-stat"><span>优化前 RMSE</span><b id="optBefore">--</b></div>
+          <div class="opt-stat good"><span>优化后 RMSE</span><b id="optAfter">--</b></div>
+          <div class="opt-stat"><span>耗时 / 迭代</span><b id="optMeta">--</b></div>
+        </div>
+        <div class="verdict" id="optVerdict">设定优化频段与目标斜率后点击「开始自动优化」，算法将在复数域直接迭代求解并实时刷新曲线。</div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PAGE 5 · 工具与导出 (Tools & Export)
+    ========================================================= -->
+    <section class="page" id="page-tools">
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>Biquad DSP 系数导出 (48 kHz)</h2><span class="sub">嵌入式 / APO</span></div>
+        <div class="seg" id="biquadFmtSeg">
+          <button data-bqfmt="c" class="on">C 语言数组 (ESP32/DSP)</button>
+          <button data-bqfmt="apo">Equalizer APO 文本</button>
+        </div>
+        <div class="out" id="biquadOut" style="max-height:220px">// Fs = 48000 Hz, Direct Form I/II [b0, b1, b2, a1, a2]
+static const float dsp_biquads[2][5] = {
+  { 0.02008333f, 0.04016666f, 0.02008333f, -1.56101539f, 0.64134872f }, // Way1 LPF LR4-1 2400Hz
+  { 0.02008333f, 0.04016666f, 0.02008333f, -1.56101539f, 0.64134872f }, // Way1 LPF LR4-2 2400Hz
+};</div>
+        <div class="btnrow">
+          <button class="btn pri" data-act="bq-copy">复制系数</button>
+          <button class="btn" data-act="bq-save">导出文件</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>箱体板材下料计算</h2></div>
+        <div class="fields">
+          <div class="field"><div class="lab"><span>目标净容积</span><em>L</em></div><div class="inp"><input type="number" data-bind="tools.boxVb" step="0.5" value="11.5"><span class="u">L</span></div></div>
+          <div class="field"><div class="lab"><span>板厚</span><em>mm</em></div><div class="inp"><input type="number" data-bind="tools.thick" step="1" value="15"><span class="u">mm</span></div></div>
+          <div class="field wide"><div class="lab"><span>箱体比例</span><em>—</em></div><div class="inp"><select data-bind="tools.ratio"><option value="gold" selected="selected">黄金比 1 : 1.618 : 0.618</option><option value="square">方形前障板 1 : 1 : 0.72</option><option value="tall">落地瘦高 1 : 1.35 : 2.2</option></select></div></div>
+        </div>
+        <div class="out" id="boxSizeOut">净容积 11.50 L · 板厚 15 mm
+内尺寸 (W×H×D): 22.6 × 36.5 × 13.9 cm
+外尺寸 (W×H×D): 25.6 × 39.5 × 16.9 cm
+前/后板 ×2: 25.6 × 39.5 cm
+左/右板 ×2: 16.9 × 39.5 cm
+顶/底板 ×2: 25.6 × 16.9 cm</div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>振膜面积 Sd &amp; 房间轴向驻波</h2></div>
+        <div class="fields">
+          <div class="field"><div class="lab"><span>标称口径</span><em>cm</em></div><div class="inp"><input type="number" data-bind="tools.sdDia" step="0.5" value="13.3"><span class="u">cm</span></div></div>
+          <div class="field"><div class="lab"><span>折环有效系数</span><em>0.75~0.85</em></div><div class="inp"><input type="number" data-bind="tools.sdEff" step="0.01" value="0.78"><span class="u">—</span></div></div>
+          <div class="field"><div class="lab"><span>房间长 L</span><em>m</em></div><div class="inp"><input type="number" data-bind="tools.roomL" step="0.1" value="4.5"><span class="u">m</span></div></div>
+          <div class="field"><div class="lab"><span>房间宽 W</span><em>m</em></div><div class="inp"><input type="number" data-bind="tools.roomW" step="0.1" value="3.4"><span class="u">m</span></div></div>
+        </div>
+        <div class="out" id="miscOut">有效辐射面积 Sd = 84.5 cm² (有效直径 10.37 cm)
+房间一阶驻波: 长度方向 38.1 Hz · 宽度方向 50.5 Hz
+房间二阶驻波: 长度方向 76.3 Hz · 宽度方向 100.9 Hz</div>
+        <div class="btnrow"><button class="btn soft full" data-act="sd-apply">将计算 Sd 写入当前单元</button></div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>设计报告与工程备份</h2></div>
+        <div class="btnrow">
+          <button class="btn pri" data-act="report-gen">生成中文报告</button>
+          <button class="btn" data-act="report-copy">复制报告</button>
+          <button class="btn" data-act="report-save">导出 TXT</button>
+          <button class="btn" data-act="json-save">导出工程 JSON</button>
+        </div>
+        <div class="out" id="reportOut">点击「生成中文报告」汇总当前多单元、箱体、障板、分频与阻抗仿真结论。</div>
+      </div>
+    </section>
+
+  </div><!-- /controls-col -->
+
+  <!-- =========================================================
+       PAGE 4 · 曲线与 3D 声场 (Curves & 3D)
+       桌面端常驻右侧，移动端通过底栏切换
+  ========================================================= -->
+  <div class="chart-col">
+    <section class="page" id="page-curve">
+      <div class="card">
+        <div class="chead">
+          <i class="dot"></i>
+          <h2>专业声学仿真视图</h2>
+          <span class="sub" id="curveSub">幅频与相位 (48 PPO)</span>
+        </div>
+
+        <div class="seg" id="viewSeg">
+          <button data-view="spl" class="on">幅频/相位</button>
+          <button data-view="spin" class="">Spinorama</button>
+          <button data-view="imp" class="">阻抗</button>
+          <button data-view="offaxis" class="">3D 离轴</button>
+          <button data-view="exc">位移</button>
+          <button data-view="time">时域/阶跃</button>
+          <button data-view="gd">群延迟</button>
+          <button data-view="maxspl">最大SPL</button>
+        </div>
+
+        <div class="chartwrap">
+          <canvas id="chart" width="1760" height="680"></canvas>
+          <div class="charttip hidden" id="chartTip"><b>1.71 kHz</b><br>总合成: <b>87.4 dB</b><br>相位: <b>-139°</b><br>Way1: 85.8 dB<br>Way2: 73.6 dB<br></div>
+        </div>
+
+        <div class="legend" id="legend"><span class="lg on"><i style="background:#007AFF"></i>总合成 SPL</span><span class="lg on"><i style="background:#34C759"></i>目标曲线 (0.0 dB/oct)</span><span class="lg on"><i style="background:#32ADE6"></i>合成相位</span><span class="lg on"><i style="background:#8E8E93"></i>Way 1</span><span class="lg on"><i style="background:#5856D6"></i>Way 2</span></div>
+        <div class="chartfoot">
+          <span id="footL">20 Hz</span>
+          <span>悬停/滑动读数 · 滚轮缩放 · 拖拽平移 · 双击复位</span>
+          <span id="footR">20.0 kHz</span>
+        </div>
+
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn sm" data-act="curve-reset">复位 20–20kHz</button>
+          <button class="btn sm" data-act="curve-low">聚焦低频 10–500Hz</button>
+          <button class="btn sm" data-act="curve-phase">显隐相位</button>
+          <button class="btn sm" data-act="curve-target">显隐目标线</button>
+          <button class="btn sm" data-act="curve-offplane">切换水平/垂直离轴</button>
+          <button class="btn sm soft" data-act="curve-png">导出 PNG</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chead"><i class="dot"></i><h2>关键仿真指标汇总</h2><span class="sub">实时复数求解</span></div>
+        <table class="calc">
+          <thead><tr><th>指标项</th><th>数值</th></tr></thead>
+          <tbody id="curveTable"><tr><td>系统参考灵敏度 (300–1.2kHz)</td><td>86.8 dB</td></tr><tr><td>系统下潜 F3 (−3 dB)</td><td>287.1 Hz</td></tr><tr><td>箱体调谐 Fb / Fc</td><td>46.2 Hz</td></tr><tr><td>系统最低阻抗 Zmin</td><td>6.23 Ω @ 409 Hz</td></tr><tr><td>群延迟峰值 (&lt; 200 Hz)</td><td>14.0 ms</td></tr><tr><td>40 Hz 最大输出能力</td><td>76.1 dB @ 2 m</td></tr><tr><td>分频架构模式</td><td>有源 DSP</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <div class="footer">KAKA STUDIO PRO · 复数域 48 PPO · 离线单文件工作站</div>
+  </div><!-- /chart-col -->
+
+</div><!-- /workspace -->
+
+<!-- ===================== 移动端底部导航 ===================== -->
+<nav class="tabbar" id="tabbar">
+  <button class="on" data-page="driver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="3.8"></circle><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle></svg>单元</button>
+  <button data-page="box" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2.5"></rect><circle cx="12" cy="12" r="4"></circle></svg>箱体</button>
+  <button data-page="dsp" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"></path><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"></circle><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"></circle><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"></circle></svg>分频/DSP</button>
+  <button data-page="curve" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 18.5h18M4 15c3 0 3.5-9 7-9s4 7 8 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>曲线</button>
+  <button data-page="tools" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.5 6.5a3.5 3.5 0 0 0-4.6 4.3L4 16.7 7.3 20l5.9-5.9a3.5 3.5 0 0 0 4.3-4.6l-2.2 2.2-2.1-.5-.5-2.1z" stroke-linejoin="round"></path></svg>工具</button>
+</nav>
+
+<div class="toast" id="toast">已载入预设: 5.25寸中低音</div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<input type="file" id="fileInput" accept=".json,.txt,.csv,.dat,.md,.frd,.zma" class="hidden">
+
+<script>
+/* ============================================================
+   KAKA STUDIO PRO · 全频段复数音箱仿真工作站 (对标 VituixCAD)
+   引擎层：48 PPO 复数频网 + T/S 箱体 + 障板衍射 + Biquad DSP + MNA 无源求解 + 3D 声场叠加
+   ============================================================ */
+'use strict';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const PI = Math.PI, TAU = 2 * PI;
+const RHO = 1.204, C0 = 343.2, PREF = 2e-5;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fnum = (v, d = 0) => { const x = parseFloat(v); return Number.isFinite(x) ? x : d; };
+const db = x => 20 * Math.log10(Math.max(x, 1e-12));
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+/* ---------------- 1. 复数运算与 48 PPO 对数频网 ---------------- */
+const cx = (re, im = 0) => ({ re, im });
+const cAdd = (a, b) => ({ re: a.re + b.re, im: a.im + b.im });
+const cSub = (a, b) => ({ re: a.re - b.re, im: a.im - b.im });
+const cMul = (a, b) => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+const cScale = (a, k) => ({ re: a.re * k, im: a.im * k });
+const cDiv = (a, b) => {
+  const d = b.re * b.re + b.im * b.im || 1e-30;
+  return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d };
+};
+const cAbs = a => Math.hypot(a.re, a.im);
+const cArg = a => Math.atan2(a.im, a.re);
+const cExpj = phi => ({ re: Math.cos(phi), im: Math.sin(phi) });
+const jw = f => ({ re: 0, im: TAU * f });
+
+// 统一 48 PPO 频网: 10 Hz -> 20,000 Hz (约 527 点)
+const FREQ_GRID = (() => {
+  const arr = [];
+  const fStart = 10, fEnd = 20000, ppo = 48;
+  const steps = Math.round(Math.log2(fEnd / fStart) * ppo);
+  for (let i = 0; i <= steps; i++) arr.push(fStart * Math.pow(2, i / ppo));
+  return new Float64Array(arr);
+})();
+const NF = FREQ_GRID.length;
+
+// 一阶贝塞尔函数 J1(x) 多项式近似（用于活塞离轴指向性）
+function besselJ1(x) {
+  const ax = Math.abs(x);
+  if (ax < 1e-6) return 0.5 * x;
+  if (ax < 8.0) {
+    const y = x * x;
+    const ans1 = x * (72362614232.0 + y * (-7895059235.0 + y * (242396853.1 + y * (-2972611.439 + y * (15704.48260 + y * (-30.16036606))))));
+    const ans2 = 144725228442.0 + y * (2300535178.0 + y * (18583304.74 + y * (99447.43394 + y * (376.9991397 + y * 1.0))));
+    return ans1 / ans2;
+  } else {
+    const z = 8.0 / ax, y = z * z, xx = ax - 2.356194491;
+    const ans1 = 1.0 + y * (0.183105e-2 + y * (-0.3516396496e-4 + y * (0.2457520174e-5 + y * (-0.240337019e-6))));
+    const ans2 = 0.04687499995 + y * (-0.2002690873e-3 + y * (0.8449199096e-5 + y * (-0.88228987e-6 + y * 0.105787412e-6)));
+    let ans = Math.sqrt(0.636619772 / ax) * (Math.cos(xx) * ans1 - z * Math.sin(xx) * ans2);
+    return x < 0 ? -ans : ans;
+  }
+}
+function pistonDirectivity(f, radiusM, angleDeg) {
+  const theta = Math.abs(angleDeg) * PI / 180;
+  if (theta < 1e-4) return 1.0;
+  const kaSin = (TAU * f / C0) * radiusM * Math.sin(theta);
+  if (kaSin < 1e-4) return 1.0;
+  return Math.max(0.05, Math.abs(2 * besselJ1(kaSin) / kaSin));
+}
+
+/* ---------------- 2. 内置预设与全局状态 ---------------- */
+const PRESETS = [
+  {
+    "name": "大肥边",
+    "Fs": 74.9,
+    "Qts": 0.423,
+    "Vas": 0.51,
+    "Sd": 24.6,
+    "Xmax": 3.0,
+    "Re": 5.49,
+    "sens": 78.57,
+    "Mms": 7.55,
+    "BL": 6.371,
+    "Qms": 3.499,
+    "Qes": 0.481,
+    "Le": 0.791,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  {
+    "name": "平角牛眼",
+    "Fs": 73.2,
+    "Qts": 0.358,
+    "Vas": 1.1,
+    "Sd": 36.0,
+    "Xmax": 4.0,
+    "Re": 3.86,
+    "sens": 81.94,
+    "Mms": 7.93,
+    "BL": 5.758,
+    "Qms": 2.292,
+    "Qes": 0.424,
+    "Le": 0.485,
+    "Pe": 25,
+    "hfRoll": 16000
+  },
+  {
+    "name": "碳炮",
+    "Fs": 73.2,
+    "Qts": 0.545,
+    "Vas": 0.53,
+    "Sd": 28.3,
+    "Xmax": 3.0,
+    "Re": 3.87,
+    "sens": 77.37,
+    "Mms": 10.04,
+    "BL": 5.391,
+    "Qms": 4.748,
+    "Qes": 0.616,
+    "Le": 2.279,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  {
+    "name": "平屁股LYQ",
+    "Fs": 59.6,
+    "Qts": 0.642,
+    "Vas": 0.41,
+    "Sd": 28.3,
+    "Xmax": 3.0,
+    "Re": 5.79,
+    "sens": 72.8,
+    "Mms": 19.82,
+    "BL": 7.678,
+    "Qms": 5.376,
+    "Qes": 0.729,
+    "Le": 4.359,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  {
+    "name": "SU30",
+    "Fs": 82.7,
+    "Qts": 0.579,
+    "Vas": 0.8,
+    "Sd": 28.3,
+    "Xmax": 3.0,
+    "Re": 3.89,
+    "sens": 80.31,
+    "Mms": 5.26,
+    "BL": 3.972,
+    "Qms": 4.099,
+    "Qes": 0.674,
+    "Le": 0.806,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  {
+    "name": "声阔2.75",
+    "Fs": 104.8,
+    "Qts": 0.451,
+    "Vas": 0.42,
+    "Sd": 21.2,
+    "Xmax": 3.0,
+    "Re": 4.14,
+    "sens": 81.98,
+    "Mms": 3.49,
+    "BL": 4.388,
+    "Qms": 5.145,
+    "Qes": 0.495,
+    "Le": 0.349,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  {
+    "name": "惠众神4",
+    "Fs": 56.5,
+    "Qts": 0.582,
+    "Vas": 2.66,
+    "Sd": 73.9,
+    "Xmax": 5.0,
+    "Re": 2.52,
+    "sens": 80.78,
+    "Mms": 23.1,
+    "BL": 5.658,
+    "Qms": 5.981,
+    "Qes": 0.645,
+    "Le": 0.598,
+    "Pe": 40,
+    "hfRoll": 4200
+  }
+];
+
+const BUILTIN_LIBRARY = {
+  "SU30": {
+    "name": "SU30",
+    "Fs": 82.7,
+    "Qts": 0.579,
+    "Vas": 0.8,
+    "Sd": 28.3,
+    "Xmax": 3.0,
+    "Re": 3.89,
+    "sens": 80.31,
+    "Mms": 5.26,
+    "BL": 3.972,
+    "Qms": 4.099,
+    "Qes": 0.674,
+    "Le": 0.806,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  "bose flex": {
+    "name": "bose flex",
+    "Fs": 94.1,
+    "Qts": 0.395,
+    "Vas": 0.38,
+    "Sd": 18.1,
+    "Xmax": 3.0,
+    "Re": 2.34,
+    "sens": 80.51,
+    "Mms": 3.5,
+    "BL": 3.266,
+    "Qms": 3.105,
+    "Qes": 0.453,
+    "Le": 0.162,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  "声阔2.75": {
+    "name": "声阔2.75",
+    "Fs": 104.8,
+    "Qts": 0.451,
+    "Vas": 0.42,
+    "Sd": 21.2,
+    "Xmax": 3.0,
+    "Re": 4.14,
+    "sens": 81.98,
+    "Mms": 3.49,
+    "BL": 4.388,
+    "Qms": 5.145,
+    "Qes": 0.495,
+    "Le": 0.349,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  "声阔4寸赛道": {
+    "name": "声阔4寸赛道",
+    "Fs": 75.5,
+    "Qts": 0.405,
+    "Vas": 2.61,
+    "Sd": 60.8,
+    "Xmax": 4.0,
+    "Re": 3.779,
+    "sens": 86.22,
+    "Mms": 8.92,
+    "BL": 6.084,
+    "Qms": 6.494,
+    "Qes": 0.432,
+    "Le": 0.533,
+    "Pe": 25,
+    "hfRoll": 4200
+  },
+  "大肥边": {
+    "name": "大肥边",
+    "Fs": 74.9,
+    "Qts": 0.423,
+    "Vas": 0.51,
+    "Sd": 24.6,
+    "Xmax": 3.0,
+    "Re": 5.49,
+    "sens": 78.57,
+    "Mms": 7.55,
+    "BL": 6.371,
+    "Qms": 3.499,
+    "Qes": 0.481,
+    "Le": 0.791,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  "小雷子2": {
+    "name": "小雷子2",
+    "Fs": 127.2,
+    "Qts": 0.939,
+    "Vas": 0.4,
+    "Sd": 18.1,
+    "Xmax": 3.0,
+    "Re": 3.99,
+    "sens": 80.99,
+    "Mms": 1.81,
+    "BL": 2.329,
+    "Qms": 8.14,
+    "Qes": 1.061,
+    "Le": 0.147,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  "帝瓦雷超薄3.5": {
+    "name": "帝瓦雷超薄3.5",
+    "Fs": 93.4,
+    "Qts": 0.709,
+    "Vas": 0.54,
+    "Sd": 38.5,
+    "Xmax": 4.0,
+    "Re": 3.99,
+    "sens": 79.48,
+    "Mms": 11.23,
+    "BL": 5.732,
+    "Qms": 6.216,
+    "Qes": 0.801,
+    "Le": 0.521,
+    "Pe": 25,
+    "hfRoll": 16000
+  },
+  "平屁股LYQ": {
+    "name": "平屁股LYQ",
+    "Fs": 59.6,
+    "Qts": 0.642,
+    "Vas": 0.41,
+    "Sd": 28.3,
+    "Xmax": 3.0,
+    "Re": 5.79,
+    "sens": 72.8,
+    "Mms": 19.82,
+    "BL": 7.678,
+    "Qms": 5.376,
+    "Qes": 0.729,
+    "Le": 4.359,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  "平角牛眼": {
+    "name": "平角牛眼",
+    "Fs": 73.2,
+    "Qts": 0.358,
+    "Vas": 1.1,
+    "Sd": 36.0,
+    "Xmax": 4.0,
+    "Re": 3.86,
+    "sens": 81.94,
+    "Mms": 7.93,
+    "BL": 5.758,
+    "Qms": 2.292,
+    "Qes": 0.424,
+    "Le": 0.485,
+    "Pe": 25,
+    "hfRoll": 16000
+  },
+  "惠众神4": {
+    "name": "惠众神4",
+    "Fs": 56.5,
+    "Qts": 0.582,
+    "Vas": 2.66,
+    "Sd": 73.9,
+    "Xmax": 5.0,
+    "Re": 2.52,
+    "sens": 80.78,
+    "Mms": 23.1,
+    "BL": 5.658,
+    "Qms": 5.981,
+    "Qes": 0.645,
+    "Le": 0.598,
+    "Pe": 40,
+    "hfRoll": 4200
+  },
+  "折脚牛眼": {
+    "name": "折脚牛眼",
+    "Fs": 84.5,
+    "Qts": 0.523,
+    "Vas": 0.79,
+    "Sd": 36.0,
+    "Xmax": 4.0,
+    "Re": 4.13,
+    "sens": 80.8,
+    "Mms": 8.28,
+    "BL": 5.348,
+    "Qms": 2.959,
+    "Qes": 0.635,
+    "Le": 0.389,
+    "Pe": 25,
+    "hfRoll": 16000
+  },
+  "碳炮": {
+    "name": "碳炮",
+    "Fs": 73.2,
+    "Qts": 0.545,
+    "Vas": 0.53,
+    "Sd": 28.3,
+    "Xmax": 3.0,
+    "Re": 3.87,
+    "sens": 77.37,
+    "Mms": 10.04,
+    "BL": 5.391,
+    "Qms": 4.748,
+    "Qes": 0.616,
+    "Le": 2.279,
+    "Pe": 15,
+    "hfRoll": 16000
+  },
+  "神2钕磁版": {
+    "name": "神2钕磁版",
+    "Fs": 72.5,
+    "Qts": 0.802,
+    "Vas": 2.87,
+    "Sd": 58.1,
+    "Xmax": 4.0,
+    "Re": 3.524,
+    "sens": 82.7,
+    "Mms": 8.02,
+    "BL": 3.692,
+    "Qms": 5.26,
+    "Qes": 0.946,
+    "Le": 0.42,
+    "Pe": 25,
+    "hfRoll": 4200
+  },
+  "阿帕瓦": {
+    "name": "阿帕瓦",
+    "Fs": 61.0,
+    "Qts": 0.437,
+    "Vas": 4.74,
+    "Sd": 98.5,
+    "Xmax": 5.0,
+    "Re": 4.59,
+    "sens": 85.68,
+    "Mms": 19.79,
+    "BL": 8.642,
+    "Qms": 6.954,
+    "Qes": 0.466,
+    "Le": 2.527,
+    "Pe": 40,
+    "hfRoll": 4200
+  },
+  "鸿声 鼓5": {
+    "name": "鸿声 鼓5",
+    "Fs": 55.5,
+    "Qts": 0.355,
+    "Vas": 7.22,
+    "Sd": 78.5,
+    "Xmax": 5.0,
+    "Re": 2.858,
+    "sens": 87.12,
+    "Mms": 9.97,
+    "BL": 5.083,
+    "Qms": 4.619,
+    "Qes": 0.384,
+    "Le": 0.747,
+    "Pe": 40,
+    "hfRoll": 4200
+  }
+};
+
+const MNA_TEMPLATES = {
+  lp2: 'L1 1 2 1.0mH 0.35\nC1 2 0 12uF 0.05\nD 2 0',
+  hp2: 'C1 1 2 6.8uF 0.05\nL1 2 0 0.56mH 0.25\nD 2 0',
+  hp2_lpad: 'C1 1 2 6.8uF 0.05\nL1 2 0 0.56mH 0.25\nR1 2 3 2.2\nR2 3 0 15\nD 3 0',
+  lp2_zobel: 'L1 1 2 1.0mH 0.35\nC1 2 0 12uF 0.05\nRz 2 3 6.8\nCz 3 0 10uF\nD 2 0',
+  bypass: 'D 1 0'
+};
+
+const DEFAULT_STATE = {
+  activeWay: 0,
+  xoMode: 'active', // active | passive | hybrid
+  ways: [
+    {
+      role: 'Way 1 · 低音/全频', enabled: true, invert: false,
+      x: 0, y: -75, z: 18, gain: 0, delay: 0,
+      ...PRESETS[0], count: 1, wiring: 'parallel',
+      xo: { hpfType: 'none', hpfFreq: 40, lpfType: 'lr4', lpfFreq: 2400 },
+      netlist: MNA_TEMPLATES.lp2,
+      frd: null, zma: null, frdName: '', zmaName: ''
+    },
+    {
+      role: 'Way 2 · 高音', enabled: true, invert: false,
+      x: 0, y: 65, z: 0, gain: -3.5, delay: 0.14,
+      ...PRESETS[1], count: 1, wiring: 'parallel',
+      xo: { hpfType: 'lr4', hpfFreq: 2400, lpfType: 'none', lpfFreq: 20000 },
+      netlist: MNA_TEMPLATES.hp2_lpad,
+      frd: null, zma: null, frdName: '', zmaName: ''
+    },
+    {
+      role: 'Way 3 · 扩展', enabled: false, invert: false,
+      x: 0, y: -210, z: 25, gain: 0, delay: 0,
+      ...PRESETS[4], count: 1, wiring: 'parallel',
+      xo: { hpfType: 'none', hpfFreq: 25, lpfType: 'lr4', lpfFreq: 180 },
+      netlist: MNA_TEMPLATES.bypass,
+      frd: null, zma: null, frdName: '', zmaName: ''
+    }
+  ],
+  box: {
+    type: 'vented', Vb: 11.5, stuffing: 20, QL: 7,
+    portDia: 4.5, portLen: 14.5, portNum: 1, endCorr: '0.73',
+    prSd: 120, prCount: 1, prMmd: 25, prAdded: 35, Qmp: 5,
+    sealedQtc: 0.707, targetFb: 48
+  },
+  baffle: { on: true, w: 20, h: 34, dx: 0, dy: 2.0, edgeSmooth: 0.25 },
+  dsp: {
+    hpfOn: false, hpfFreq: 35,
+    ltOn: false, ltF3: 35, ltQ: 0.707,
+    peq: [
+      { on: false, f: 120, g: -2.5, q: 1.5 },
+      { on: false, f: 850, g: -1.5, q: 1.2 },
+      { on: false, f: 3500, g: 1.0, q: 1.4 }
+    ]
+  },
+  curve: { view: 'spl', fMin: 20, fMax: 20000, showPhase: true, showWays: true, showTarget: true, offPlane: 'H' },
+  opt: { mode: 'peq', fLow: 120, fHigh: 16000, tilt: 0.0, zMinFloor: 4.0 },
+  limit: { targetSPL: 85, distance: 2.0 },
+  wizard: { f3: 45, vbMax: 18 },
+  pref: 'balanced',
+  bqFmt: 'c',
+  tools: { boxVb: 11.5, thick: 15, ratio: 'gold', sdDia: 13.3, sdEff: 0.78, roomL: 4.5, roomW: 3.4 },
+  library: {}
+};
+
+const STORE_KEY = 'acoustic-lab-pro-v4-apple';
+let S = null;
+let SIM = null; // 全频段复数仿真结果缓存
+let REPORT_TEXT = '';
+let FILE_IMPORT_MODE = 'auto'; // auto | frd | zma
+
+function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+function getPath(o, p) { return p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o); }
+function setPath(o, p, v) {
+  const ks = p.split('.'), last = ks.pop();
+  let t = o; for (const k of ks) { if (!t[k] || typeof t[k] !== 'object') t[k] = {}; t = t[k]; }
+  t[last] = v;
+}
+
+/* ---------------- 3. 物理模型：箱体、障板、Biquad、MNA、3D叠加 ---------------- */
+function wayEq(w) {
+  const n = Math.max(1, fnum(w.count, 1));
+  const Vas = Math.max(0.005, fnum(w.Vas, 10)) * n;
+  const Sd = Math.max(1, fnum(w.Sd, 50)) * n;
+  const Re = w.wiring === 'series' ? fnum(w.Re, 6) * n : (w.wiring === 'series-parallel' ? fnum(w.Re, 6) : fnum(w.Re, 6) / n);
+  const sens = fnum(w.sens, 85) + (w.wiring === 'series' ? 0 : 10 * Math.log10(n));
+  return {
+    n, Vas, Sd, Re: Math.max(0.5, Re), sens,
+    Fs: Math.max(10, fnum(w.Fs, 50)),
+    Qts: clamp(fnum(w.Qts, 0.4), 0.1, 3.0),
+    Qes: clamp(fnum(w.Qes, 0.45), 0.1, 5.0),
+    Qms: clamp(fnum(w.Qms, 4.0), 0.3, 20),
+    Xmax: Math.max(0.1, fnum(w.Xmax, 4)),
+    Pe: Math.max(1, fnum(w.Pe, 50)),
+    Le: Math.max(0, fnum(w.Le, 0.3)) / 1000,
+    BL: Math.max(0.5, fnum(w.BL, 6)),
+    hfRoll: Math.max(500, fnum(w.hfRoll, 5000))
+  };
+}
+
+function effVb(vbPhys) {
+  return Math.max(0.05, vbPhys) * (1 + 0.35 * Math.min(1, clamp(fnum(S.box.stuffing, 0), 0, 100) / 80));
+}
+function portAreaM2() {
+  const n = Math.max(1, fnum(S.box.portNum, 1));
+  return PI * Math.pow(Math.max(0.5, fnum(S.box.portDia, 4)) / 100, 2) / 4 * n;
+}
+function calcPortFb(vbEff) {
+  const n = Math.max(1, fnum(S.box.portNum, 1));
+  const D = Math.max(0.5, fnum(S.box.portDia, 4));
+  const Leff = (Math.max(0.5, fnum(S.box.portLen, 10)) + fnum(S.box.endCorr, 0.73) * D * Math.sqrt(n)) / 100;
+  const Ap = portAreaM2();
+  return clamp((C0 / TAU) * Math.sqrt(Ap / ((vbEff / 1000) * Math.max(0.005, Leff))), 8, 400);
+}
+function portLenForFb(Fb, vbEff, D, n) {
+  const Ap = PI * Math.pow(D / 100, 2) / 4 * n;
+  const Leff = C0 * C0 * Ap / (Math.pow(TAU * Fb, 2) * (vbEff / 1000));
+  return Leff * 100 - fnum(S.box.endCorr, 0.73) * D * Math.sqrt(n);
+}
+function calcPrFb(vbEff) {
+  const n = Math.max(1, fnum(S.box.prCount, 1));
+  const Mt = Math.max(1, fnum(S.box.prMmd, 20) + fnum(S.box.prAdded, 20)) * n / 1000;
+  const Sp = Math.max(1, fnum(S.box.prSd, 100)) * n / 1e4;
+  const kAir = RHO * C0 * C0 * Sp * Sp / (vbEff / 1000);
+  return clamp(Math.sqrt(kAir / Mt) / TAU, 8, 300);
+}
+function prMassForFb(Fb, vbEff) {
+  const n = Math.max(1, fnum(S.box.prCount, 1));
+  const Sp = Math.max(1, fnum(S.box.prSd, 100)) * n / 1e4;
+  const kAir = RHO * C0 * C0 * Sp * Sp / (vbEff / 1000);
+  const Mt = kAir / Math.pow(TAU * Fb, 2);
+  return Mt * 1000 / n - fnum(S.box.prMmd, 20);
+}
+
+// T/S 等效电路箱体解析模型（返回某频点 H_box, X_norm, Z_elec）
+function evalEnclosureAt(f, e, boxType, vbEff, Fb, QL) {
+  const s = jw(f), s2 = cMul(s, s);
+  const ws = TAU * e.Fs, ws2 = ws * ws;
+  const alpha = boxType === 'freeair' ? 0 : e.Vas / Math.max(0.02, vbEff);
+  const wb = TAU * Math.max(5, Fb), wb2 = wb * wb;
+
+  let zb = cx(0);
+  if (boxType === 'sealed') {
+    zb = cDiv(cx(ws2 * alpha), s);
+  } else if (boxType === 'vented' || boxType === 'pr') {
+    const num = cAdd(s, cx(wb / QL));
+    const den = cAdd(cAdd(s2, cScale(s, wb / QL)), cx(wb2));
+    zb = cScale(cDiv(num, den), ws2 * alpha);
+  }
+  const z = cAdd(cAdd(s, cx(ws / e.Qts)), cAdd(cDiv(cx(ws2), s), zb));
+  const sz = cMul(s, z);
+  let H;
+  if (boxType === 'sealed' || boxType === 'freeair') {
+    H = cDiv(s2, sz);
+  } else {
+    const Bn = cAdd(cAdd(s2, cScale(s, wb / QL)), cx(wb2));
+    H = cDiv(cMul(s2, cAdd(s2, cScale(s, wb / QL))), cMul(sz, Bn));
+  }
+  const X = cDiv(cx(ws2), sz);
+  // VituixCAD 级物理阻抗模型：机械动生阻抗 Zem 必须由机械品质因数 Qms 决定（Qts 已包含电阻尼 Qes）
+  // 自由场谐振峰 |Z(Fs)| = Re * (1 + Qms / Qes)；倒相箱在 Fb 处呈深谷 (~Re)，两侧形成标准双峰
+  const zMech = cAdd(cAdd(s, cx(ws / e.Qms)), cAdd(cDiv(cx(ws2), s), zb));
+  const Zem = cScale(cDiv(cx(ws / e.Qes), zMech), e.Re);
+  // 音圈电感采用半电感/涡流损耗近似 (Wright/Leach 模型: 约 0.82 幂次，比纯理想电感更贴近实测)
+  const wLe = TAU * f * e.Le;
+  const zVc = wLe > 0 ? cScale(cExpj(0.82 * PI / 2), Math.pow(wLe, 0.88) * Math.pow(TAU * 1000 * Math.max(1e-6, e.Le), 0.12)) : cx(0);
+  const Ze = cAdd(cx(e.Re), cAdd(Zem, zVc));
+  return { H, X, Z: Ze };
+}
+
+// 障板衍射二次声源离散积分引擎 (对标 VituixCAD Diffraction: DC=-6.02dB, HF=0dB, 倒角仅平滑高频波纹)
+function computeBaffleForWay(way) {
+  const out = new Array(NF);
+  if (!S.baffle.on) {
+    for (let i = 0; i < NF; i++) out[i] = cx(1, 0);
+    return out;
+  }
+  const W = Math.max(4, fnum(S.baffle.w, 20)) / 100;
+  const H = Math.max(4, fnum(S.baffle.h, 34)) / 100;
+  // 结合单元自身在面板上的 (x, y) 坐标与全局偏心
+  const dx = clamp((fnum(S.baffle.dx, 0) + fnum(way && way.x, 0) * 0.1) / 100, -W * 0.44, W * 0.44);
+  const dy = clamp((fnum(S.baffle.dy, 0) + fnum(way && way.y, 0) * 0.1) / 100, -H * 0.44, H * 0.44);
+  const smooth = clamp(fnum(S.baffle.edgeSmooth, 0.25), 0, 0.85);
+
+  const Nseg = 16;
+  const pts = [];
+  for (let i = 0; i < Nseg; i++) {
+    const u = (i + 0.5) / Nseg - 0.5;
+    pts.push([u * W, H / 2], [u * W, -H / 2], [W / 2, u * H], [-W / 2, u * H]);
+  }
+  const dists = new Float64Array(pts.length);
+  const weights = new Float64Array(pts.length);
+  let wSum = 0;
+  for (let k = 0; k < pts.length; k++) {
+    const rx = pts[k][0] - dx, ry = pts[k][1] - dy;
+    const r = Math.max(0.015, Math.hypot(rx, ry));
+    dists[k] = r;
+    const w = 1 / r;
+    weights[k] = w;
+    wSum += w;
+  }
+  for (let k = 0; k < weights.length; k++) weights[k] /= wSum;
+
+  // H_baffle(f) = 1.0 - 0.5 * sum( w_k * damp(f, r_k) * exp(-j*k*r_k) )
+  // f -> 0 时 damp -> 1, exp -> 1 => H(0) = 0.5 (-6.02 dB 严格障板阶跃)
+  // 高频时围绕 1.0 (0 dB) 产生衍射波纹，倒角 smooth 柔和衰减高频衍射波纹
+  for (let i = 0; i < NF; i++) {
+    const kWave = TAU * FREQ_GRID[i] / C0;
+    let re = 0, im = 0;
+    for (let p = 0; p < dists.length; p++) {
+      const kr = kWave * dists[p];
+      const damp = 1 / (1 + smooth * 0.35 * kr);
+      const a = weights[p] * damp;
+      re += a * Math.cos(-kr);
+      im += a * Math.sin(-kr);
+    }
+    out[i] = cx(1.0 - 0.5 * re, -0.5 * im);
+  }
+  return out;
+}
+
+// RBJ Biquad 系数生成器 (返回 {b0, b1, b2, a1, a2})
+function makeBiquad(type, f0, Q, gainDb, fs = 48000) {
+  const w0 = TAU * clamp(f0, 5, fs * 0.45) / fs;
+  const cw = Math.cos(w0), sw = Math.sin(w0);
+  const alpha = sw / (2 * Math.max(0.1, Q));
+  let b0 = 1, b1 = 0, b2 = 0, a0 = 1, a1 = 0, a2 = 0;
+  if (type === 'hpf') {
+    b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = (1 + cw) / 2;
+    a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha;
+  } else if (type === 'lpf') {
+    b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = (1 - cw) / 2;
+    a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha;
+  } else if (type === 'peq') {
+    const A = Math.pow(10, clamp(gainDb, -18, 18) / 40);
+    b0 = 1 + alpha * A; b1 = -2 * cw; b2 = 1 - alpha * A;
+    a0 = 1 + alpha / A; a1 = -2 * cw; a2 = 1 - alpha / A;
+  } else if (type === 'hpf1') {
+    const K = Math.tan(w0 / 2);
+    b0 = 1; b1 = -1; b2 = 0; a0 = 1 + K; a1 = K - 1; a2 = 0;
+  } else if (type === 'lpf1') {
+    const K = Math.tan(w0 / 2);
+    b0 = K; b1 = K; b2 = 0; a0 = 1 + K; a1 = K - 1; a2 = 0;
+  }
+  return { b0: b0/a0, b1: b1/a0, b2: b2/a0, a1: a1/a0, a2: a2/a0 };
+}
+function evalBiquadAt(bq, f, fs = 48000) {
+  const w = TAU * f / fs;
+  const z1 = cx(Math.cos(-w), Math.sin(-w));
+  const z2 = cx(Math.cos(-2*w), Math.sin(-2*w));
+  const num = cAdd(cx(bq.b0), cAdd(cScale(z1, bq.b1), cScale(z2, bq.b2)));
+  const den = cAdd(cx(1), cAdd(cScale(z1, bq.a1), cScale(z2, bq.a2)));
+  return cDiv(num, den);
+}
+function getXoBiquads(xo, fs = 48000) {
+  const list = [];
+  const addFilter = (dir, type, freq) => {
+    if (!type || type === 'none') return;
+    if (type === 'bw1') list.push({ label: `${dir.toUpperCase()} BW1 ${freq}Hz`, ...makeBiquad(dir + '1', freq, 0.7071, 0, fs) });
+    else if (type === 'bw2') list.push({ label: `${dir.toUpperCase()} BW2 ${freq}Hz`, ...makeBiquad(dir, freq, 0.7071, 0, fs) });
+    else if (type === 'lr2') list.push({ label: `${dir.toUpperCase()} LR2 ${freq}Hz`, ...makeBiquad(dir, freq, 0.5, 0, fs) });
+    else if (type === 'bw4') {
+      list.push({ label: `${dir.toUpperCase()} BW4-1 ${freq}Hz`, ...makeBiquad(dir, freq, 0.5412, 0, fs) });
+      list.push({ label: `${dir.toUpperCase()} BW4-2 ${freq}Hz`, ...makeBiquad(dir, freq, 1.3066, 0, fs) });
+    } else if (type === 'lr4') {
+      list.push({ label: `${dir.toUpperCase()} LR4-1 ${freq}Hz`, ...makeBiquad(dir, freq, 0.7071, 0, fs) });
+      list.push({ label: `${dir.toUpperCase()} LR4-2 ${freq}Hz`, ...makeBiquad(dir, freq, 0.7071, 0, fs) });
+    }
+  };
+  addFilter('hpf', xo.hpfType, fnum(xo.hpfFreq, 2400));
+  addFilter('lpf', xo.lpfType, fnum(xo.lpfFreq, 2400));
+  return list;
+}
+
+// 频域改进节点分析法 (Passive MNA Solver)
+function parseNetlistValue(str, defUnit) {
+  const s = String(str || '').trim().toLowerCase();
+  const m = s.match(/^([+\-]?\d+(?:\.\d+)?(?:e[+\-]?\d+)?)(.*)$/);
+  if (!m) return 0;
+  let v = parseFloat(m[1]), u = m[2].trim();
+  if (u === 'mh') v *= 1e-3;
+  else if (u === 'uh' || u === 'µh') v *= 1e-6;
+  else if (u === 'uf' || u === 'µf') v *= 1e-6;
+  else if (u === 'nf') v *= 1e-9;
+  else if (u === 'pf') v *= 1e-12;
+  else if (u === 'k' || u === 'kohm') v *= 1e3;
+  else if (!u) {
+    if (defUnit === 'L') v *= 1e-3;
+    else if (defUnit === 'C') v *= 1e-6;
+  }
+  return v;
+}
+function parseNetlist(txt) {
+  const elems = [];
+  let maxNode = 1, drvNodes = [1, 0];
+  const lines = String(txt || '').split('\n');
+  for (const raw of lines) {
+    const line = raw.replace(/[#;].*$/, '').trim();
+    if (!line) continue;
+    const p = line.split(/\s+/);
+    if (p.length < 3) continue;
+    const kind = p[0][0].toUpperCase();
+    const n1 = parseInt(p[1], 10), n2 = parseInt(p[2], 10);
+    if (!Number.isInteger(n1) || !Number.isInteger(n2)) continue;
+    maxNode = Math.max(maxNode, n1, n2);
+    if (kind === 'D') {
+      drvNodes = [n1, n2];
+    } else if (kind === 'R' || kind === 'L' || kind === 'C') {
+      const val = parseNetlistValue(p[3], kind);
+      const par = p[4] ? parseNetlistValue(p[4], 'R') : (kind === 'L' ? 0.1 : kind === 'C' ? 0.02 : 0);
+      if (val > 0) elems.push({ kind, n1, n2, val, par });
+    }
+  }
+  return { elems, maxNode, drvNodes };
+}
+// 复数矩阵高斯消元 (列主元)
+function solveComplexLinear(A, b) {
+  const n = b.length;
+  for (let i = 0; i < n; i++) {
+    let piv = i, maxV = cAbs(A[i][i]);
+    for (let r = i + 1; r < n; r++) {
+      const v = cAbs(A[r][i]);
+      if (v > maxV) { maxV = v; piv = r; }
+    }
+    if (maxV < 1e-18) return b.map(() => cx(0));
+    if (piv !== i) {
+      [A[i], A[piv]] = [A[piv], A[i]];
+      [b[i], b[piv]] = [b[piv], b[i]];
+    }
+    const diag = A[i][i];
+    for (let r = i + 1; r < n; r++) {
+      const fac = cDiv(A[r][i], diag);
+      if (fac.re === 0 && fac.im === 0) continue;
+      for (let c = i; c < n; c++) A[r][c] = cSub(A[r][c], cMul(fac, A[i][c]));
+      b[r] = cSub(b[r], cMul(fac, b[i]));
+    }
+  }
+  const x = new Array(n);
+  for (let i = n - 1; i >= 0; i--) {
+    let sum = b[i];
+    for (let c = i + 1; c < n; c++) sum = cSub(sum, cMul(A[i][c], x[c]));
+    x[i] = cDiv(sum, A[i][i]);
+  }
+  return x;
+}
+function solvePassiveWay(netlistTxt, zDriverArr) {
+  const { elems, maxNode, drvNodes } = parseNetlist(netlistTxt);
+  const H = new Array(NF), Yin = new Array(NF);
+  const rSrc = 1e-4; // 理想电压源等效极小串联内阻
+  for (let fi = 0; fi < NF; fi++) {
+    const w = TAU * FREQ_GRID[fi];
+    const N = maxNode;
+    const Y = Array.from({ length: N }, () => Array.from({ length: N }, () => cx(0)));
+    const stamp = (n1, n2, y) => {
+      if (n1 > 0) Y[n1 - 1][n1 - 1] = cAdd(Y[n1 - 1][n1 - 1], y);
+      if (n2 > 0) Y[n2 - 1][n2 - 1] = cAdd(Y[n2 - 1][n2 - 1], y);
+      if (n1 > 0 && n2 > 0) {
+        Y[n1 - 1][n2 - 1] = cSub(Y[n1 - 1][n2 - 1], y);
+        Y[n2 - 1][n1 - 1] = cSub(Y[n2 - 1][n1 - 1], y);
+      }
+    };
+    for (const el of elems) {
+      let z;
+      if (el.kind === 'R') z = cx(el.val, 0);
+      else if (el.kind === 'L') z = cx(Math.max(1e-6, el.par), w * el.val);
+      else z = cx(Math.max(1e-6, el.par), -1 / (w * el.val));
+      stamp(el.n1, el.n2, cDiv(cx(1), z));
+    }
+    // 代入单元真实复阻抗 Z_driver(f)
+    stamp(drvNodes[0], drvNodes[1], cDiv(cx(1), zDriverArr[fi]));
+    // 节点 1 注入 1V 诺顿等效电流源
+    Y[0][0] = cAdd(Y[0][0], cx(1 / rSrc));
+    const I = Array.from({ length: N }, () => cx(0));
+    I[0] = cx(1 / rSrc);
+    const V = solveComplexLinear(Y, I);
+    const vA = drvNodes[0] > 0 ? V[drvNodes[0] - 1] : cx(0);
+    const vB = drvNodes[1] > 0 ? V[drvNodes[1] - 1] : cx(0);
+    H[fi] = cSub(vA, vB);
+    // 输入电流 I_in = (1 - V[0]) / rSrc -> 输入导纳 Y_in = I_in / 1V
+    Yin[fi] = cScale(cSub(cx(1), V[0]), 1 / rSrc);
+  }
+  return { H, Yin, elemCount: elems.length };
+}
+
+/* ---------------- 4. 主仿真引擎 (全系统复数求解) ---------------- */
+function runSimulation() {
+  const b = S.box;
+  const vbPhys = Math.max(0.1, fnum(b.Vb, 11.5));
+  const vbEff = effVb(vbPhys);
+  const Fb = b.type === 'sealed'
+    ? wayEq(S.ways[0]).Fs * Math.sqrt(1 + wayEq(S.ways[0]).Vas / vbEff)
+    : b.type === 'vented' ? calcPortFb(vbEff) : calcPrFb(vbEff);
+  const QL = b.type === 'pr' ? clamp(fnum(b.Qmp, 5), 2, 15) : Math.max(2, fnum(b.QL, 7));
+
+
+  // 全局 DSP (HPF + LT + PEQ)
+  const w0Eq = wayEq(S.ways[0]);
+  const alpha0 = w0Eq.Vas / vbEff;
+  const wc0 = TAU * w0Eq.Fs * Math.sqrt(1 + alpha0);
+  const Qtc0 = w0Eq.Qts * Math.sqrt(1 + alpha0);
+  const masterBqs = [];
+  if (S.dsp.hpfOn) {
+    masterBqs.push(makeBiquad('hpf', fnum(S.dsp.hpfFreq, 35), 0.7071, 0));
+    masterBqs.push(makeBiquad('hpf', fnum(S.dsp.hpfFreq, 35), 0.7071, 0));
+  }
+  for (const p of S.dsp.peq) {
+    if (p.on && Math.abs(fnum(p.g, 0)) > 0.01) {
+      masterBqs.push(makeBiquad('peq', fnum(p.f, 100), fnum(p.q, 1), fnum(p.g, 0)));
+    }
+  }
+  const masterH = new Array(NF);
+  for (let i = 0; i < NF; i++) {
+    const f = FREQ_GRID[i];
+    let h = cx(1, 0);
+    for (const bq of masterBqs) h = cMul(h, evalBiquadAt(bq, f));
+    if (S.dsp.ltOn && b.type === 'sealed') {
+      const s = jw(f), s2 = cMul(s, s);
+      const wp = TAU * Math.max(8, fnum(S.dsp.ltF3, 35)), Qp = clamp(fnum(S.dsp.ltQ, 0.707), 0.4, 1.5);
+      const num = cAdd(cAdd(s2, cScale(s, wc0 / Qtc0)), cx(wc0 * wc0));
+      const den = cAdd(cAdd(s2, cScale(s, wp / Qp)), cx(wp * wp));
+      h = cMul(h, cDiv(num, den));
+    }
+    masterH[i] = h;
+  }
+
+  // 逐单元计算：声学本体 -> 障板 -> 电滤波 (Active/Passive/Hybrid)
+  const wayResults = [];
+  const totalYin = Array.from({ length: NF }, () => cx(0));
+  const distM = Math.max(0.3, fnum(S.limit.distance, 2.0));
+  const angles = [0, 15, 30, 45, 60];
+  const sumOffAxis = angles.map(() => Array.from({ length: NF }, () => cx(0)));
+  // CTA-2034 球面采样角：水平 0..180° (步进 15°), 垂直 -90..+90° (步进 15°)
+  const spinHAngles = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180];
+  const spinVAngles = [-90, -75, -60, -45, -30, -15, 15, 30, 45, 60, 75, 90];
+  const sumSpinH = spinHAngles.map(() => Array.from({ length: NF }, () => cx(0)));
+  const sumSpinV = spinVAngles.map(() => Array.from({ length: NF }, () => cx(0)));
+
+  for (let wi = 0; wi < S.ways.length; wi++) {
+    const way = S.ways[wi];
+    const eq = wayEq(way);
+    const radiusM = Math.sqrt((eq.Sd / 1e4) / PI);
+    const baseAmp = Math.pow(10, (eq.sens + fnum(way.gain, 0)) / 20);
+    const pol = way.invert ? -1 : 1;
+    const delayS = fnum(way.delay, 0) / 1000;
+
+    const baffleH = computeBaffleForWay(way);
+    const zDrv = new Array(NF);
+    const pRaw = new Array(NF);
+    const xNorm = new Array(NF);
+
+    for (let i = 0; i < NF; i++) {
+      const f = FREQ_GRID[i];
+      if (way.zma && way.zma[i]) {
+        zDrv[i] = way.zma[i];
+      } else {
+        const enc = evalEnclosureAt(f, eq, wi === 0 ? b.type : 'freeair', vbEff, Fb, QL);
+        zDrv[i] = enc.Z;
+      }
+
+      if (way.frd && way.frd[i]) {
+        // 使用导入的实测复声压，仅应用 gain/invert/delay
+        const p = cScale(way.frd[i], Math.pow(10, fnum(way.gain, 0) / 20) * pol);
+        pRaw[i] = cMul(p, cExpj(-TAU * f * delayS));
+        xNorm[i] = evalEnclosureAt(f, eq, wi === 0 ? b.type : 'freeair', vbEff, Fb, QL).X;
+      } else {
+        const enc = evalEnclosureAt(f, eq, wi === 0 ? b.type : 'freeair', vbEff, Fb, QL);
+        // 高频二阶自然滚降模型
+        const s = jw(f), s2 = cMul(s, s), wh = TAU * eq.hfRoll;
+        const hfH = cDiv(cx(wh * wh), cAdd(cAdd(s2, cScale(s, wh / 0.75)), cx(wh * wh)));
+        let p = cMul(enc.H, hfH);
+        p = cMul(p, baffleH[i]);
+        p = cScale(p, baseAmp * pol);
+        p = cMul(p, cExpj(-TAU * f * delayS));
+        pRaw[i] = p;
+        xNorm[i] = enc.X;
+      }
+    }
+
+    // 电分频传递函数
+    const useActive = (S.xoMode === 'active' || S.xoMode === 'hybrid');
+    const usePassive = (S.xoMode === 'passive' || S.xoMode === 'hybrid');
+    const activeBqs = useActive ? getXoBiquads(way.xo) : [];
+    const mnaRes = usePassive ? solvePassiveWay(way.netlist, zDrv) : null;
+
+    const pOut = new Array(NF);
+    const hElec = new Array(NF);
+    for (let i = 0; i < NF; i++) {
+      const f = FREQ_GRID[i];
+      let he = masterH[i];
+      for (const bq of activeBqs) he = cMul(he, evalBiquadAt(bq, f));
+      if (mnaRes) he = cMul(he, mnaRes.H[i]);
+      hElec[i] = he;
+      pOut[i] = cMul(pRaw[i], he);
+
+      if (way.enabled) {
+        if (S.xoMode === 'active') {
+          if (wi === S.activeWay) totalYin[i] = cDiv(cx(1), zDrv[i]);
+        } else {
+          const yWay = mnaRes ? mnaRes.Yin[i] : cDiv(cx(1), zDrv[i]);
+          totalYin[i] = cAdd(totalYin[i], yWay);
+        }
+      }
+    }
+
+    // 3D 空间声程差叠加 (水平 0..180° + 垂直 -90..+90°，含后半球箱体遮挡衰减)
+    if (way.enabled) {
+      const wx = fnum(way.x, 0) / 1000, wy = fnum(way.y, 0) / 1000, wz = fnum(way.z, 0) / 1000;
+      const bW = Math.max(0.08, fnum(S.baffle.w, 20) / 100);
+      const calcDir3D = (f, deg) => {
+        const ad = Math.abs(deg);
+        let d = pistonDirectivity(f, radiusM, Math.min(ad, 90));
+        // 后半球 (>90°) 受箱体绕射与高频遮挡衰减
+        if (ad > 90) {
+          const kaB = (TAU * f / C0) * (bW * 0.5);
+          const rearRatio = (ad - 90) / 90;
+          d *= 1 / (1 + rearRatio * 0.65 * kaB);
+        }
+        return Math.max(0.03, d);
+      };
+      // 水平球面采样 (同时复用前 5 个角给 Off-Axis 视图)
+      for (let ai = 0; ai < spinHAngles.length; ai++) {
+        const deg = spinHAngles[ai], rad = deg * PI / 180;
+        const mx = distM * Math.sin(rad), my = 0, mz = distM * Math.cos(rad);
+        const dPath = Math.hypot(mx - wx, my - wy, mz - wz) - distM;
+        for (let i = 0; i < NF; i++) {
+          const f = FREQ_GRID[i];
+          const contrib = cScale(cMul(pOut[i], cExpj(-TAU * f * dPath / C0)), calcDir3D(f, deg));
+          sumSpinH[ai][i] = cAdd(sumSpinH[ai][i], contrib);
+          if (ai < angles.length) sumOffAxis[ai][i] = sumSpinH[ai][i];
+        }
+      }
+      // 垂直球面采样 (用于 CTA-2034 LW / ER / SP)
+      for (let vi = 0; vi < spinVAngles.length; vi++) {
+        const deg = spinVAngles[vi], rad = deg * PI / 180;
+        const mx = 0, my = distM * Math.sin(rad), mz = distM * Math.cos(rad);
+        const dPath = Math.hypot(mx - wx, my - wy, mz - wz) - distM;
+        for (let i = 0; i < NF; i++) {
+          const f = FREQ_GRID[i];
+          const contrib = cScale(cMul(pOut[i], cExpj(-TAU * f * dPath / C0)), calcDir3D(f, deg));
+          sumSpinV[vi][i] = cAdd(sumSpinV[vi][i], contrib);
+        }
+      }
+    }
+
+    wayResults.push({
+      eq, pOut, hElec, zDrv, xNorm, mnaElemCount: mnaRes ? mnaRes.elemCount : 0
+    });
+  }
+
+  // 提取最终曲线数组 (SPL, Phase, Impedance, GD, Excursion, MaxSPL)
+  const splTotal = new Float64Array(NF);
+  const phaseTotal = new Float64Array(NF);
+  const impMag = new Float64Array(NF);
+  const impPhase = new Float64Array(NF);
+  const gdArr = new Float64Array(NF);
+  const excArr = new Float64Array(NF);
+  const maxSplArr = new Float64Array(NF);
+  const offAxisDb = angles.map(() => new Float64Array(NF));
+  const waysDb = S.ways.map(() => new Float64Array(NF));
+
+  // 各启用单元 1W 冲程物理系数 (用于全频段 Xmax & Pe 瓶颈 Max SPL 计算)
+  const x1Factors = wayResults.map(wr => {
+    const eq = wr.eq;
+    return 4 * PI * Math.SQRT2 * PREF * Math.pow(10, eq.sens / 20) /
+           (RHO * Math.pow(TAU * eq.Fs, 2) * Math.max(1e-6, eq.Sd / 1e4));
+  });
+  const w0 = wayResults[0], eq0 = w0.eq;
+  const vAngles = [-30, -15, 0, 15, 30];
+  const offAxisVDb = vAngles.map(() => new Float64Array(NF));
+  // spinVAngles 索引: -30->4, -15->5, +15->6, +30->7; 0° 用 sumSpinH[0]
+  const vIdxMap = [4, 5, -1, 6, 7];
+
+  let zMin = 999, zMinF = 100, prevUnw = null;
+  for (let i = 0; i < NF; i++) {
+    const f = FREQ_GRID[i];
+    const pt = sumOffAxis[0][i];
+    splTotal[i] = db(cAbs(pt));
+    phaseTotal[i] = cArg(pt) * 180 / PI;
+
+    for (let ai = 0; ai < angles.length; ai++) offAxisDb[ai][i] = db(cAbs(sumOffAxis[ai][i]));
+    for (let vi = 0; vi < vAngles.length; vi++) {
+      const src = vIdxMap[vi] === -1 ? sumSpinH[0][i] : sumSpinV[vIdxMap[vi]][i];
+      offAxisVDb[vi][i] = db(cAbs(src));
+    }
+    for (let wi = 0; wi < S.ways.length; wi++) waysDb[wi][i] = db(cAbs(wayResults[wi].pOut[i]));
+
+    const yin = totalYin[i];
+    const zTot = (cAbs(yin) > 1e-9) ? cDiv(cx(1), yin) : cx(1000);
+    impMag[i] = Math.min(200, cAbs(zTot));
+    impPhase[i] = cArg(zTot) * 180 / PI;
+    if (f >= 20 && f <= 20000 && impMag[i] < zMin) { zMin = impMag[i]; zMinF = f; }
+
+    // 群延迟 (ms)
+    let ph = cArg(pt);
+    if (prevUnw !== null) {
+      let dph = ph - prevUnw;
+      while (dph > PI) dph -= TAU;
+      while (dph < -PI) dph += TAU;
+      gdArr[i] = clamp(-dph / (TAU * (f - FREQ_GRID[i - 1])) * 1000, -15, 80);
+      prevUnw += dph;
+    } else {
+      gdArr[i] = 0; prevUnw = ph;
+    }
+
+    // Way 1 位移 @1W (mm)
+    const x1_w0 = x1Factors[0] * cAbs(w0.xNorm[i]) * cAbs(w0.hElec[i]);
+    excArr[i] = x1_w0 * 1000;
+
+    // VituixCAD 级全频段 Max SPL：在每个频点检查所有启用单元的 Xmax 与 Pe 上限，取系统最小允许驱动功率增益
+    let minHeadroomDb = 999;
+    for (let wi = 0; wi < S.ways.length; wi++) {
+      if (!S.ways[wi].enabled) continue;
+      const wr = wayResults[wi], eq = wr.eq;
+      const heMag = cAbs(wr.hElec[i]);
+      if (heMag < 0.03) continue; // 该单元在阻带内，不构成系统功率瓶颈
+      const x1 = x1Factors[wi] * cAbs(wr.xNorm[i]) * heMag;
+      const pMaxX = Math.pow((eq.Xmax / 1000) / Math.max(1e-12, x1), 2);
+      const pMaxThermal = eq.Pe / Math.max(1e-4, heMag * heMag);
+      const pAllow = Math.min(pMaxX, pMaxThermal);
+      const headDb = 10 * Math.log10(Math.max(1e-6, pAllow));
+      if (headDb < minHeadroomDb) minHeadroomDb = headDb;
+    }
+    if (minHeadroomDb > 900) minHeadroomDb = 0;
+    maxSplArr[i] = splTotal[i] + minHeadroomDb - 20 * Math.log10(distM);
+  }
+
+  // 计算系统参考声压 (300–1200 Hz 均值) 与 F3 下潜
+  let refAcc = 0, refN = 0;
+  for (let i = 0; i < NF; i++) {
+    if (FREQ_GRID[i] >= 300 && FREQ_GRID[i] <= 1200) { refAcc += splTotal[i]; refN++; }
+  }
+  const refSpl = refN ? refAcc / refN : 85;
+  let f3 = 200;
+  for (let i = 1; i < NF; i++) {
+    if (splTotal[i] >= refSpl - 3 && splTotal[i - 1] < refSpl - 3) {
+      const t = (refSpl - 3 - splTotal[i - 1]) / Math.max(1e-6, splTotal[i] - splTotal[i - 1]);
+      f3 = FREQ_GRID[i - 1] * Math.pow(FREQ_GRID[i] / FREQ_GRID[i - 1], clamp(t, 0, 1));
+      break;
+    }
+  }
+
+  // 关键指标提取
+  const idxF3 = freqToIdx(f3), idx40 = freqToIdx(40);
+  let gdPeak = 0;
+  for (let i = 0; i < NF; i++) if (FREQ_GRID[i] <= 200 && gdArr[i] > gdPeak) gdPeak = gdArr[i];
+  const portVel = b.type === 'vented' ? (TAU * Fb * (eq0.Xmax / 1000) * (eq0.Sd / 1e4)) / Math.max(1e-6, portAreaM2()) : 0;
+  const mach = portVel / C0;
+
+  // 物理下限
+  const spl1m = fnum(S.limit.targetSPL, 85) + 20 * Math.log10(distM);
+  const pReq = PREF * Math.pow(10, spl1m / 20);
+  const fMinPhys = clamp(Math.sqrt(pReq * 4 * PI * Math.SQRT2 / (RHO * (eq0.Sd / 1e4) * (eq0.Xmax / 1000))) / TAU, 8, 400);
+
+  // 分频点显示
+  const fbStr = S.ways[1].enabled ? `${Fb.toFixed(0)} / ${S.ways[0].xo.lpfFreq}` : Fb.toFixed(1);
+
+  // ANSI/CTA-2034-A Spinorama 合成计算
+  const spinLW = new Float64Array(NF);
+  const spinER = new Float64Array(NF);
+  const spinSP = new Float64Array(NF);
+  const spinERDI = new Float64Array(NF);
+  const spinSPDI = new Float64Array(NF);
+  const p2 = c => c.re * c.re + c.im * c.im;
+  // 立体角权重 sin(theta) 用于 Sound Power
+  const spWeightsH = spinHAngles.map(d => Math.max(0.04, Math.sin(d * PI / 180)));
+  const spWeightsV = spinVAngles.map(d => Math.max(0.04, Math.sin(Math.abs(d) * PI / 180)));
+  const spWTotal = spWeightsH.reduce((a, b) => a + b, 0) + spWeightsV.reduce((a, b) => a + b, 0);
+
+  for (let i = 0; i < NF; i++) {
+    // LW (Listening Window): 0°, H ±15°, H ±30°, V ±15°
+    const lwP2 = (p2(sumSpinH[0][i]) + 2*p2(sumSpinH[1][i]) + 2*p2(sumSpinH[2][i]) + p2(sumSpinV[5][i]) + p2(sumSpinV[6][i])) / 7;
+    spinLW[i] = 10 * Math.log10(Math.max(lwP2, 1e-24));
+
+    // ER (Early Reflections): 侧墙(H 45/60/75), 天花板(V +45/+60), 地面(V -15/-30/-45), 后墙(H 180)
+    const erFloor = (p2(sumSpinV[5][i]) + p2(sumSpinV[4][i]) + p2(sumSpinV[3][i])) / 3;
+    const erCeil  = (p2(sumSpinV[8][i]) + p2(sumSpinV[9][i])) / 2;
+    const erSide  = (p2(sumSpinH[3][i]) + p2(sumSpinH[4][i]) + p2(sumSpinH[5][i])) / 3;
+    const erRear  = p2(sumSpinH[12][i]);
+    const erP2 = 0.25 * erFloor + 0.20 * erCeil + 0.40 * erSide + 0.15 * erRear;
+    spinER[i] = 10 * Math.log10(Math.max(erP2, 1e-24));
+
+    // SP (Sound Power): 球面立体角加权 RMS
+    let spAcc = 0;
+    for (let ai = 0; ai < spinHAngles.length; ai++) spAcc += spWeightsH[ai] * p2(sumSpinH[ai][i]);
+    for (let vi = 0; vi < spinVAngles.length; vi++) spAcc += spWeightsV[vi] * p2(sumSpinV[vi][i]);
+    spinSP[i] = 10 * Math.log10(Math.max(spAcc / spWTotal, 1e-24));
+
+    spinERDI[i] = spinLW[i] - spinER[i];
+    spinSPDI[i] = spinLW[i] - spinSP[i];
+  }
+
+  SIM = {
+    vbPhys, vbEff, Fb, fbStr, qtc: Qtc0, f3, refSpl, zMin, zMinF, gdPeak,
+    portVel, mach, xF3: excArr[idxF3], spl40: maxSplArr[idx40], fMinPhys,
+    splTotal, phaseTotal, impMag, impPhase, gdArr, excArr, maxSplArr,
+    offAxisDb, offAxisVDb, vAngles, waysDb, angles, wayResults,
+    spinLW, spinER, spinSP, spinERDI, spinSPDI,
+    timeDomain: computeTimeDomain(sumOffAxis[0])
+  };
+  return SIM;
+}
+
+function freqToIdx(f) {
+  const idx = Math.round(Math.log2(clamp(f, 10, 20000) / 10) * 48);
+  return clamp(idx, 0, NF - 1);
+}
+
+/* ---------------- 5. 智能箱体对齐、方案对比与目标反算 (V7 物理寻优) ---------------- */
+let LAST_SCHEMES = {};
+
+// 为指定箱型与参数自动计算物理指标（含精确 F3、通带隆起/凹陷、群延迟、动态余量、管长/配重可行性）
+function quickBoxEval(type, vbPhys, Fb) {
+  const eq0 = wayEq(S.ways[0]);
+  const vbEff = effVb(Math.max(0.08, vbPhys));
+  const QL = type === 'pr' ? clamp(fnum(S.box.Qmp, 5), 2, 15) : Math.max(2, fnum(S.box.QL, 7));
+  const alpha = eq0.Vas / vbEff;
+  const fc = eq0.Fs * Math.sqrt(1 + alpha);
+  const qtc = eq0.Qts * Math.sqrt(1 + alpha);
+  const fbUse = type === 'sealed' ? fc : Math.max(10, Fb);
+
+  // 在 12Hz - 400Hz 采样 84 个对数点（原始箱体传递函数高频渐近 1.0 = 0 dB）
+  const Npts = 84, f0 = 12, f1 = 400;
+  const fs = new Float64Array(Npts);
+  const magDb = new Float64Array(Npts);
+  const xNormArr = new Float64Array(Npts);
+  let f3 = f1, foundF3 = false;
+  let peakDb = -99, dipDb = 0, gdPeak = 0;
+  let prevPh = null, prevF = f0;
+
+  for (let i = 0; i < Npts; i++) {
+    const f = f0 * Math.pow(f1 / f0, i / (Npts - 1));
+    fs[i] = f;
+    const res = evalEnclosureAt(f, eq0, type, vbEff, fbUse, QL);
+    const a = cAbs(res.H);
+    const dB = db(a);
+    magDb[i] = dB;
+    xNormArr[i] = cAbs(res.X);
+
+    if (!foundF3 && i > 0 && magDb[i] >= -3.01 && magDb[i - 1] < -3.01) {
+      const t = (-3.01 - magDb[i - 1]) / Math.max(1e-6, magDb[i] - magDb[i - 1]);
+      f3 = fs[i - 1] * Math.pow(f / fs[i - 1], clamp(t, 0, 1));
+      foundF3 = true;
+    }
+    if (dB > peakDb) peakDb = dB;
+    if (foundF3 && f >= Math.max(fbUse * 1.1, f3 * 1.15) && f <= eq0.Fs * 3.5 && dB < dipDb) {
+      dipDb = dB;
+    }
+
+    let ph = cArg(res.H);
+    if (prevPh !== null) {
+      let dph = ph - prevPh;
+      while (dph > PI) dph -= TAU;
+      while (dph < -PI) dph += TAU;
+      const gd = -dph / (TAU * (f - prevF)) * 1000;
+      if (f <= 160 && gd > gdPeak) gdPeak = gd;
+      prevPh += dph;
+    } else {
+      prevPh = ph;
+    }
+    prevF = f;
+  }
+  if (!foundF3) f3 = magDb[0] >= -3.01 ? f0 : f1;
+  peakDb = Math.max(0, peakDb);
+
+  // 计算通带低频动态能力（在 [max(f3, 28Hz), 120Hz] 取最小最大声压，避免单点失真）
+  const distM = Math.max(0.3, fnum(S.limit.distance, 2.0));
+  const x1F = 4 * PI * Math.SQRT2 * PREF * Math.pow(10, eq0.sens / 20) /
+              (RHO * Math.pow(TAU * eq0.Fs, 2) * Math.max(1e-6, eq0.Sd / 1e4));
+  let splBand = 199, splF3 = 80;
+  const fBandLo = clamp(f3, 28, 120);
+  for (let i = 0; i < Npts; i++) {
+    const f = fs[i];
+    if (f < fBandLo * 0.95 || f > 130) continue;
+    const x1 = x1F * xNormArr[i];
+    const pMaxX = Math.pow((eq0.Xmax / 1000) / Math.max(1e-12, x1), 2);
+    const pUse = Math.min(eq0.Pe, pMaxX);
+    const spl = eq0.sens + 10 * Math.log10(Math.max(1e-6, pUse)) + magDb[i] - 20 * Math.log10(distM);
+    if (spl < splBand) splBand = spl;
+  }
+  const atF3 = evalEnclosureAt(f3, eq0, type, vbEff, fbUse, QL);
+  const pUseF3 = Math.min(eq0.Pe, Math.pow((eq0.Xmax / 1000) / Math.max(1e-12, x1F * cAbs(atF3.X)), 2));
+  splF3 = eq0.sens + 10 * Math.log10(Math.max(1e-6, pUseF3)) + db(cAbs(atF3.H)) - 20 * Math.log10(distM);
+  if (splBand > 190) splBand = splF3;
+
+  // 自动校核倒相管 / PR 物理尺寸可行性
+  let portDia = fnum(S.box.portDia, 4.5), portNum = 1, portLen = 10, portMach = 0, portIssue = false;
+  let prSd = Math.max(eq0.Sd * 1.5, 40), prCount = 1, prMmd = fnum(S.box.prMmd, 25), prAdded = 20, prIssue = false;
+
+  if (type === 'vented') {
+    // 按 16.5 m/s 安全风速反算最小所需管截面积
+    const aMinM2 = TAU * fbUse * (eq0.Xmax / 1000) * (eq0.Sd / 1e4) / 16.5;
+    let dReq = Math.sqrt(4 * aMinM2 / PI) * 100; // cm
+    portNum = dReq > 9.0 ? 2 : 1;
+    portDia = clamp(+(dReq / Math.sqrt(portNum)).toFixed(1), 1.8, 12.0);
+    // 兼顾小箱体：若管径过大导致管长超箱体尺度，略微收窄管径并校核风速
+    const boxEdgeCm = Math.cbrt(vbPhys * 1000);
+    portLen = portLenForFb(fbUse, vbEff, portDia, portNum);
+    if (portLen > boxEdgeCm * 1.65 && portDia > 2.0) {
+      portDia = clamp(+(portDia * 0.82).toFixed(1), 1.8, 12.0);
+      portLen = portLenForFb(fbUse, vbEff, portDia, portNum);
+    }
+    const apM2 = PI * Math.pow(portDia / 100, 2) / 4 * portNum;
+    portMach = (TAU * fbUse * (eq0.Xmax / 1000) * (eq0.Sd / 1e4) / Math.max(1e-6, apM2)) / C0;
+    portIssue = (portLen < 1.2 || portLen > Math.max(38, boxEdgeCm * 1.9) || portMach > 0.065);
+  } else if (type === 'pr') {
+    // 推荐 PR 总辐射面积 >= 1.6 × Sd（避免 PR 冲程先打底）
+    prCount = eq0.Sd > 110 ? 2 : 1;
+    prSd = +(Math.max(eq0.Sd * 1.65 / prCount, 25)).toFixed(1);
+    prMmd = Math.max(10, Math.round(prSd * 0.22));
+    const spM2 = prSd * prCount / 1e4;
+    const kAir = RHO * C0 * C0 * spM2 * spM2 / (vbEff / 1000);
+    const mtNeeded = kAir / Math.pow(TAU * fbUse, 2);
+    prAdded = +(mtNeeded * 1000 / prCount - prMmd).toFixed(1);
+    prIssue = (prAdded < 0 || prAdded > 450);
+    if (prAdded < 0) prAdded = 0;
+  }
+
+  return {
+    type, Vb: vbPhys, vbEff, Fb: fbUse, f3, peakDb, dipDb, gdPeak, qtc,
+    splF3, splBand, portDia, portNum, portLen, portMach, portIssue,
+    prSd, prCount, prMmd, prAdded, prIssue
+  };
+}
+
+// 基于当前偏好 (balanced / depth / compact / dynamic) 的真实物理网格寻优
+function recommendScheme(type, pref = S.pref) {
+  const e = wayEq(S.ways[0]);
+  const stuffFactor = effVb(1.0); // 等效容积放大倍率
+  let best = null;
+
+  const evalCost = (r) => {
+    const f3Ratio = r.f3 / e.Fs;
+    const vbRatio = r.Vb / Math.max(0.05, e.Vas);
+    const boomPen = r.peakDb > 0.6 ? Math.pow(r.peakDb - 0.6, 2) * 18 : 0;
+    const hardBoomPen = r.peakDb > 2.2 ? Math.pow(r.peakDb - 2.2, 2) * 60 : 0;
+    const dipPen = r.dipDb < -1.2 ? Math.pow(-1.2 - r.dipDb, 2) * 10 : 0;
+    const mechPen = (r.portIssue ? 18 : 0) + (r.prIssue ? 15 : 0) + (r.portMach > 0.05 ? (r.portMach - 0.05) * 280 : 0);
+
+    if (pref === 'depth') {
+      return f3Ratio * 52 + vbRatio * 6 + Math.max(0, r.peakDb - 1.4) * 16 + hardBoomPen + r.gdPeak * 0.25 + mechPen;
+    }
+    if (pref === 'compact') {
+      return vbRatio * 42 + f3Ratio * 24 + boomPen * 0.9 + hardBoomPen + dipPen * 0.5 + mechPen;
+    }
+    if (pref === 'dynamic') {
+      return -r.splBand * 3.0 + f3Ratio * 18 + boomPen + hardBoomPen + r.gdPeak * 0.7 + vbRatio * 6 + mechPen;
+    }
+    // balanced (经典平坦对齐: QB3 / BB4 / Butterworth Qtc≈0.707)
+    const sealedQtcPen = type === 'sealed' ? Math.pow(r.qtc - Math.max(0.707, e.Qts * 1.15), 2) * 55 : 0;
+    return f3Ratio * 34 + vbRatio * 14 + boomPen * 1.6 + hardBoomPen + dipPen + r.gdPeak * 0.45 + sealedQtcPen + mechPen;
+  };
+
+  if (type === 'sealed') {
+    const qLo = Math.max(e.Qts * 1.05, 0.52);
+    const qHi = Math.max(e.Qts * 2.1, 1.18);
+    for (let i = 0; i <= 24; i++) {
+      const qT = qLo + (qHi - qLo) * i / 24;
+      const alpha = Math.pow(qT / e.Qts, 2) - 1;
+      if (alpha <= 0.08) continue;
+      const vbPhys = clamp((e.Vas / alpha) / stuffFactor, e.Vas * 0.12, e.Vas * 4.0);
+      const r = quickBoxEval('sealed', vbPhys, e.Fs * Math.sqrt(1 + alpha));
+      const c = evalCost(r);
+      if (!best || c < best.cost) best = { ...r, cost: c };
+    }
+  } else {
+    // Vented / PR: 二维对数网格搜索 (Vb × Fb) + 局部精调
+    const vbMin = e.Vas * (type === 'pr' ? 0.18 : 0.25);
+    const vbMax = e.Vas * (type === 'pr' ? 2.2 : 2.8);
+    const fRatios = [0.58, 0.66, 0.74, 0.82, 0.90, 0.98, 1.06, 1.15, 1.25];
+    for (let vi = 0; vi <= 14; vi++) {
+      const vbPhys = vbMin * Math.pow(vbMax / vbMin, vi / 14);
+      for (const fr of fRatios) {
+        const r = quickBoxEval(type, vbPhys, e.Fs * fr);
+        const c = evalCost(r);
+        if (!best || c < best.cost) best = { ...r, cost: c };
+      }
+    }
+    // 围绕最优点进行 5×5 局部精细搜索
+    if (best) {
+      const v0 = best.Vb, f0 = best.Fb;
+      for (let dv = -2; dv <= 2; dv++) {
+        for (let df = -2; df <= 2; df++) {
+          const vb = clamp(v0 * (1 + dv * 0.06), vbMin, vbMax);
+          const fb = clamp(f0 * (1 + df * 0.04), e.Fs * 0.5, e.Fs * 1.4);
+          const r = quickBoxEval(type, vb, fb);
+          const c = evalCost(r);
+          if (c < best.cost) best = { ...r, cost: c };
+        }
+      }
+    }
+  }
+
+  // 生成专业声学对齐标签
+  if (best) {
+    if (type === 'sealed') {
+      best.alignTag = `Qtc ${best.qtc.toFixed(2)} · ` + (best.qtc < 0.65 ? '瞬态优先' : best.qtc <= 0.78 ? '巴特沃斯平坦' : best.qtc <= 0.95 ? '紧凑微隆' : '高Q偏紧');
+    } else if (best.peakDb > 2.2) {
+      best.alignTag = `⚠️ 隆起 +${best.peakDb.toFixed(1)}dB`;
+    } else if (best.peakDb <= 0.6 && best.dipDb >= -1.0) {
+      best.alignTag = best.Vb < e.Vas * 0.9 ? 'QB3 紧凑平坦' : 'BB4 经典平坦';
+    } else if (best.f3 < e.Fs * 0.78) {
+      best.alignTag = 'EBS 深潜对齐';
+    } else {
+      best.alignTag = pref === 'compact' ? '紧凑优化' : pref === 'dynamic' ? '大动态控制' : '均衡对齐';
+    }
+  }
+  return best || quickBoxEval(type, e.Vas, e.Fs);
+}
+
+function applyRecommendedScheme(r) {
+  if (!r) return;
+  S.box.type = r.type;
+  S.box.Vb = +r.Vb.toFixed(2);
+  S.box.targetFb = +r.Fb.toFixed(1);
+  if (r.type === 'vented') {
+    S.box.portDia = r.portDia;
+    S.box.portNum = r.portNum;
+    S.box.portLen = +Math.max(1.5, r.portLen).toFixed(1);
+  } else if (r.type === 'pr') {
+    S.box.prSd = r.prSd;
+    S.box.prCount = r.prCount;
+    S.box.prMmd = r.prMmd;
+    S.box.prAdded = +Math.max(0, r.prAdded).toFixed(1);
+  }
+  scheduleRender();
+}
+
+function renderCompare() {
+  const e = wayEq(S.ways[0]);
+  const ebp = e.Fs / Math.max(0.05, e.Qes);
+  const list = ['sealed', 'vented', 'pr'].map(t => recommendScheme(t, S.pref));
+  LAST_SCHEMES = {};
+  list.forEach(x => { LAST_SCHEMES[x.type] = x; });
+
+  // 综合物理评分 (下潜、体积、动态、平坦度、瞬态/可行性)
+  const W = {
+    balanced: { d: 0.28, c: 0.16, dyn: 0.20, flat: 0.22, ctrl: 0.14 },
+    depth:    { d: 0.44, c: 0.06, dyn: 0.18, flat: 0.20, ctrl: 0.12 },
+    compact:  { d: 0.18, c: 0.40, dyn: 0.14, flat: 0.18, ctrl: 0.10 },
+    dynamic:  { d: 0.18, c: 0.08, dyn: 0.40, flat: 0.18, ctrl: 0.16 }
+  }[S.pref];
+
+  list.forEach(x => {
+    const depth   = clamp((1.40 - x.f3 / e.Fs) / 0.85, 0, 1);
+    const compact = clamp((2.40 - x.Vb / Math.max(0.05, e.Vas)) / 2.15, 0, 1);
+    const dynamic = clamp((x.splBand - 72) / 30, 0, 1);
+    const flat    = clamp(1 - x.peakDb / 3.5 - Math.max(0, -x.dipDb - 1.0) / 4.0, 0, 1);
+    const ctrl    = clamp((26 - x.gdPeak) / 24, 0, 1);
+
+    let score = (W.d * depth + W.c * compact + W.dyn * dynamic + W.flat * flat + W.ctrl * ctrl) * 100;
+    // EBP 与 Qts 物理适配修正 + 结构可行性惩罚
+    if (x.type === 'vented') {
+      if (e.Qts > 0.58) score -= (e.Qts - 0.58) * 55;
+      if (ebp < 50) score -= (50 - ebp) * 0.35;
+      if (x.portIssue) score -= 14;
+    } else if (x.type === 'sealed') {
+      if (e.Qts < 0.34 && ebp > 90) score -= (0.34 - e.Qts) * 40;
+      if (e.Qts >= 0.48) score += 6;
+    } else if (x.type === 'pr') {
+      if (e.Qts > 0.65) score -= (e.Qts - 0.65) * 40;
+      if (x.prIssue) score -= 12;
+      // 小箱体倒相管放不下时，PR 具有显著结构优势
+      const ventItem = list.find(it => it.type === 'vented');
+      if (ventItem && ventItem.portIssue) score += 8;
+    }
+    x.score = Math.round(clamp(score, 12, 99));
+  });
+
+  const best = list.reduce((a, b) => b.score > a.score ? b : a);
+  const names = { sealed: '密闭箱 Sealed', vented: '倒相箱 Vented', pr: '被动辐射器 PR' };
+  $('#cmpCards').innerHTML = list.map(x => `
+    <div class="cmpcard${x === best ? ' best' : ''}">
+      <div class="top">
+        <div class="nm">${names[x.type]}</div>
+        <span class="pill ${x.peakDb > 2.2 ? 'red' : ''}">${x.alignTag}</span>
+        ${x === best ? '<span class="pill blue">推荐</span>' : ''}
+        <div class="sc num">${x.score}<small>/100</small></div>
+      </div>
+      <div class="scorebar"><i style="width:${x.score}%"></i></div>
+      <div class="mini">
+        <span>Vb <b>${x.Vb.toFixed(1)} L</b></span>
+        <span>Fb/Fc <b>${x.Fb.toFixed(1)} Hz</b></span>
+        <span>F3 <b>${x.f3.toFixed(1)} Hz</b></span>
+        <span>隆起 <b>+${x.peakDb.toFixed(1)} dB</b></span>
+        <span>GD <b>${x.gdPeak.toFixed(1)} ms</b></span>
+        <span>动态 <b>${x.splBand.toFixed(0)} dB</b></span>
+      </div>
+      <div class="desc">${
+        x.type === 'sealed'
+          ? `Qtc=${x.qtc.toFixed(2)}，瞬态最干脆、无风噪；${e.Qts > 0.5 ? '非常契合当前中高 Qts 单元。' : '下潜较保守，适合搭配 DSP 低频扩展。'}`
+          : x.type === 'vented'
+          ? `建议管径 Ø${x.portDia}cm×${x.portNum} · 长 ${x.portLen.toFixed(1)}cm (Mach ${x.portMach.toFixed(3)})${x.portIssue ? ' · ⚠️ 管长/风速偏紧张' : ' · 结构可行'}。`
+          : `建议 PR ${x.prSd}cm²×${x.prCount} · 配重 ${x.prAdded.toFixed(0)}g；无风噪，适合小容积深潜。`
+      }</div>
+      <div class="btnrow"><button class="btn sm soft full" data-apply="${x.type}">应用此箱体与结构参数</button></div>
+    </div>`).join('');
+}
+
+/* ---------------- 5.5 自动分频与均衡优化器 (Auto-Optimizer V3) ---------------- */
+let OPT_BACKUP = null;
+
+function buildOptIndices(fLow, fHigh) {
+  const idxs = [];
+  for (let i = 0; i < NF; i += 4) {
+    if (FREQ_GRID[i] >= fLow && FREQ_GRID[i] <= fHigh) idxs.push(i);
+  }
+  return idxs;
+}
+
+// 预计算各单元在优化子频网上的裸复声压与复阻抗（大幅加速迭代）
+function precomputeWayRawSub(idxs) {
+  const b = S.box;
+  const vbEff = effVb(Math.max(0.1, fnum(b.Vb, 11.5)));
+  const Fb = b.type === 'sealed'
+    ? wayEq(S.ways[0]).Fs * Math.sqrt(1 + wayEq(S.ways[0]).Vas / vbEff)
+    : b.type === 'vented' ? calcPortFb(vbEff) : calcPrFb(vbEff);
+  const QL = b.type === 'pr' ? clamp(fnum(b.Qmp, 5), 2, 15) : Math.max(2, fnum(b.QL, 7));
+  const distM = Math.max(0.3, fnum(S.limit.distance, 2.0));
+
+  return S.ways.map((way, wi) => {
+    const eq = wayEq(way);
+    const baseAmp = Math.pow(10, (eq.sens + fnum(way.gain, 0)) / 20);
+    const pol = way.invert ? -1 : 1;
+    const delayS = fnum(way.delay, 0) / 1000;
+    const wx = fnum(way.x, 0) / 1000, wy = fnum(way.y, 0) / 1000, wz = fnum(way.z, 0) / 1000;
+    const dPath0 = Math.hypot(-wx, -wy, distM - wz) - distM;
+    const activeBqs = (S.xoMode === 'active' || S.xoMode === 'hybrid') ? getXoBiquads(way.xo) : [];
+
+    const baffleH = computeBaffleForWay(way);
+    const pBase = [], zDrv = [], pWithXo = [];
+    for (const fi of idxs) {
+      const f = FREQ_GRID[fi];
+      const enc = evalEnclosureAt(f, eq, wi === 0 ? b.type : 'freeair', vbEff, Fb, QL);
+      const z = (way.zma && way.zma[fi]) ? way.zma[fi] : enc.Z;
+      zDrv.push(z);
+      let p;
+      if (way.frd && way.frd[fi]) {
+        p = cScale(way.frd[fi], Math.pow(10, fnum(way.gain, 0) / 20) * pol);
+      } else {
+        const s = jw(f), s2 = cMul(s, s), wh = TAU * eq.hfRoll;
+        const hfH = cDiv(cx(wh * wh), cAdd(cAdd(s2, cScale(s, wh / 0.75)), cx(wh * wh)));
+        p = cScale(cMul(cMul(enc.H, hfH), baffleH[fi]), baseAmp * pol);
+      }
+      // 含 0° 声程差与延时
+      const pNoDelay = cMul(p, cExpj(-TAU * f * dPath0 / C0));
+      const pDelayed = cMul(pNoDelay, cExpj(-TAU * f * delayS));
+      pBase.push({ pNoDelay, pDelayed });
+      let he = cx(1, 0);
+      for (const bq of activeBqs) he = cMul(he, evalBiquadAt(bq, f));
+      pWithXo.push(cMul(pDelayed, he));
+    }
+    return { enabled: way.enabled, pBase, pWithXo, zDrv };
+  });
+}
+
+// 在子频网上求解单个无源支路（快速版）
+function solvePassiveSub(netlistTxt, zDrvSub, idxs) {
+  const { elems, maxNode, drvNodes } = parseNetlist(netlistTxt);
+  const H = new Array(idxs.length), Yin = new Array(idxs.length);
+  const rSrc = 1e-4;
+  for (let k = 0; k < idxs.length; k++) {
+    const w = TAU * FREQ_GRID[idxs[k]];
+    const N = maxNode;
+    const Y = Array.from({ length: N }, () => Array.from({ length: N }, () => cx(0)));
+    const stamp = (n1, n2, y) => {
+      if (n1 > 0) Y[n1 - 1][n1 - 1] = cAdd(Y[n1 - 1][n1 - 1], y);
+      if (n2 > 0) Y[n2 - 1][n2 - 1] = cAdd(Y[n2 - 1][n2 - 1], y);
+      if (n1 > 0 && n2 > 0) {
+        Y[n1 - 1][n2 - 1] = cSub(Y[n1 - 1][n2 - 1], y);
+        Y[n2 - 1][n1 - 1] = cSub(Y[n2 - 1][n1 - 1], y);
+      }
+    };
+    for (const el of elems) {
+      let z;
+      if (el.kind === 'R') z = cx(el.val, 0);
+      else if (el.kind === 'L') z = cx(Math.max(1e-6, el.par), w * el.val);
+      else z = cx(Math.max(1e-6, el.par), -1 / (w * el.val));
+      stamp(el.n1, el.n2, cDiv(cx(1), z));
+    }
+    stamp(drvNodes[0], drvNodes[1], cDiv(cx(1), zDrvSub[k]));
+    Y[0][0] = cAdd(Y[0][0], cx(1 / rSrc));
+    const I = Array.from({ length: N }, () => cx(0));
+    I[0] = cx(1 / rSrc);
+    const V = solveComplexLinear(Y, I);
+    const vA = drvNodes[0] > 0 ? V[drvNodes[0] - 1] : cx(0);
+    const vB = drvNodes[1] > 0 ? V[drvNodes[1] - 1] : cx(0);
+    H[k] = cSub(vA, vB);
+    Yin[k] = cScale(cSub(cx(1), V[0]), 1 / rSrc);
+  }
+  return { H, Yin };
+}
+
+function calcRmseAgainstTarget(splArr, idxs, tilt) {
+  // 自动浮动目标电平基准（取均值对齐），计算去偏移 RMSE
+  const diffs = new Float64Array(idxs.length);
+  let mean = 0;
+  for (let k = 0; k < idxs.length; k++) {
+    const targetOffset = tilt * Math.log2(FREQ_GRID[idxs[k]] / 1000);
+    diffs[k] = splArr[k] - targetOffset;
+    mean += diffs[k];
+  }
+  mean /= Math.max(1, idxs.length);
+  let sse = 0;
+  for (let k = 0; k < idxs.length; k++) {
+    const e = diffs[k] - mean;
+    sse += e * e;
+  }
+  return Math.sqrt(sse / Math.max(1, idxs.length));
+}
+
+// 通用坐标轮换 + 步长衰减寻优器 (Hooke-Jeeves 简化版)
+function patternSearch(x0, bounds, evalFn, maxIter = 180) {
+  let x = x0.slice();
+  let best = evalFn(x);
+  const step = x.map((v, i) => (bounds[i][1] - bounds[i][0]) * 0.14);
+  let evals = 1;
+  for (let iter = 0; iter < maxIter; iter++) {
+    let improved = false;
+    for (let i = 0; i < x.length; i++) {
+      for (const dir of [1, -1]) {
+        const cand = x.slice();
+        cand[i] = clamp(x[i] + dir * step[i], bounds[i][0], bounds[i][1]);
+        if (cand[i] === x[i]) continue;
+        const val = evalFn(cand); evals++;
+        if (val < best - 1e-4) {
+          best = val; x = cand; improved = true;
+          break;
+        }
+      }
+    }
+    if (!improved) {
+      let maxS = 0;
+      for (let i = 0; i < step.length; i++) { step[i] *= 0.55; maxS = Math.max(maxS, step[i] / (bounds[i][1] - bounds[i][0])); }
+      if (maxS < 0.002) break;
+    }
+  }
+  return { x, best, evals };
+}
+
+function runAutoOptimizer() {
+  const t0 = performance.now();
+  const opt = S.opt || { mode: 'peq', fLow: 120, fHigh: 16000, tilt: 0, zMinFloor: 4.0 };
+  const fLow = clamp(fnum(opt.fLow, 120), 20, 5000);
+  const fHigh = clamp(fnum(opt.fHigh, 16000), fLow * 1.5, 20000);
+  const tilt = clamp(fnum(opt.tilt, 0), -2, 2);
+  const zFloor = clamp(fnum(opt.zMinFloor, 4.0), 1.5, 12);
+  const idxs = buildOptIndices(fLow, fHigh);
+  if (idxs.length < 8) { toast('优化频率范围过窄'); return; }
+
+  // 保存撤销快照（不含大型 frd/zma）
+  const snap = deepClone(S);
+  snap.ways.forEach(w => { w.frd = null; w.zma = null; });
+  OPT_BACKUP = snap;
+
+  // 计算优化前 RMSE
+  const splBefore = idxs.map(fi => SIM.splTotal[fi]);
+  const rmseBefore = calcRmseAgainstTarget(splBefore, idxs, tilt);
+  const pre = precomputeWayRawSub(idxs);
+
+  let evalCount = 0, summary = '';
+
+  if (opt.mode === 'peq') {
+    // 模式 1: 自动 PEQ 均衡 (优化最多 4 段 PEQ 以压平频响，限制最大提升 +4dB 保护冲程)
+    while (S.dsp.peq.length < 4) S.dsp.peq.push({ on: true, f: 500, g: 0, q: 1.5 });
+    const nBands = Math.min(4, S.dsp.peq.length);
+    // 计算无 PEQ 时的基准总声压
+    const baseSpl = new Float64Array(idxs.length);
+    for (let k = 0; k < idxs.length; k++) {
+      let sum = cx(0);
+      for (let wi = 0; wi < S.ways.length; wi++) {
+        if (!S.ways[wi].enabled) continue;
+        let p = pre[wi].pWithXo[k];
+        if (S.xoMode === 'passive' || S.xoMode === 'hybrid') {
+          const mna = solvePassiveSub(S.ways[wi].netlist, pre[wi].zDrv, idxs);
+          p = cMul(p, mna.H[k]);
+        }
+        sum = cAdd(sum, p);
+      }
+      baseSpl[k] = db(cAbs(sum));
+    }
+    // 初始化 4 段对数均匀分布的频点
+    const x0 = [], bounds = [];
+    for (let b = 0; b < nBands; b++) {
+      const fInit = fLow * Math.pow(fHigh / fLow, (b + 0.5) / nBands);
+      x0.push(Math.log(fInit), 0.0, 1.4);
+      bounds.push([Math.log(fLow), Math.log(fHigh)], [-10, 4.0], [0.5, 6.0]);
+    }
+    const res = patternSearch(x0, bounds, x => {
+      const bqs = [];
+      for (let b = 0; b < nBands; b++) bqs.push(makeBiquad('peq', Math.exp(x[b*3]), x[b*3+2], x[b*3+1]));
+      const cur = new Float64Array(idxs.length);
+      for (let k = 0; k < idxs.length; k++) {
+        let gDb = 0;
+        const f = FREQ_GRID[idxs[k]];
+        for (const bq of bqs) gDb += db(cAbs(evalBiquadAt(bq, f)));
+        cur[k] = baseSpl[k] + gDb;
+      }
+      return calcRmseAgainstTarget(cur, idxs, tilt);
+    }, 120);
+    evalCount = res.evals;
+    for (let b = 0; b < nBands; b++) {
+      S.dsp.peq[b] = {
+        on: Math.abs(res.x[b*3+1]) > 0.15,
+        f: Math.round(Math.exp(res.x[b*3])),
+        g: +res.x[b*3+1].toFixed(1),
+        q: +res.x[b*3+2].toFixed(2)
+      };
+    }
+    renderPeq();
+    summary = `已自动优化 ${nBands} 段参量均衡 PEQ（最大提升限幅 +4 dB 保护冲程）。`;
+  } else if (opt.mode === 'passive') {
+    // 模式 2: 无源 MNA R/L/C 元件自动寻优（强制切换至无源或保留混合模式）
+    if (S.xoMode === 'active') S.xoMode = 'passive';
+    const vars = []; // { wi, lineIdx, kind, unit, origVal }
+    S.ways.forEach((way, wi) => {
+      if (!way.enabled) return;
+      String(way.netlist || '').split('\n').forEach((raw, li) => {
+        const line = raw.replace(/[#;].*$/, '').trim();
+        const p = line.split(/\s+/);
+        if (p.length >= 4 && ['R','L','C'].includes(p[0][0].toUpperCase())) {
+          const kind = p[0][0].toUpperCase();
+          const valSI = parseNetlistValue(p[3], kind);
+          if (valSI > 0) {
+            const disp = kind === 'L' ? valSI * 1e3 : kind === 'C' ? valSI * 1e6 : valSI;
+            vars.push({ wi, li, kind, unit: kind === 'L' ? 'mH' : kind === 'C' ? 'uF' : '', disp });
+          }
+        }
+      });
+    });
+    if (!vars.length) { toast('启用单元中未找到可优化的 R/L/C 无源元件'); return; }
+    const x0 = vars.map(v => Math.log(v.disp));
+    const bounds = vars.map(v => v.kind === 'L' ? [Math.log(0.08), Math.log(8.0)]
+      : v.kind === 'C' ? [Math.log(0.8), Math.log(80)] : [Math.log(0.3), Math.log(33)]);
+
+    const applyVarsToNetlists = x => {
+      const nlMap = S.ways.map(w => String(w.netlist || '').split('\n'));
+      vars.forEach((v, idx) => {
+        const val = Math.exp(x[idx]);
+        const p = nlMap[v.wi][v.li].trim().split(/\s+/);
+        p[3] = val.toFixed(2) + v.unit;
+        nlMap[v.wi][v.li] = p.join(' ');
+      });
+      return nlMap.map(lines => lines.join('\n'));
+    };
+
+    const res = patternSearch(x0, bounds, x => {
+      const nls = applyVarsToNetlists(x);
+      const sumP = Array.from({ length: idxs.length }, () => cx(0));
+      const sumY = Array.from({ length: idxs.length }, () => cx(0));
+      for (let wi = 0; wi < S.ways.length; wi++) {
+        if (!S.ways[wi].enabled) continue;
+        const mna = solvePassiveSub(nls[wi], pre[wi].zDrv, idxs);
+        for (let k = 0; k < idxs.length; k++) {
+          const p = (S.xoMode === 'hybrid') ? pre[wi].pWithXo[k] : pre[wi].pBase[k].pDelayed;
+          sumP[k] = cAdd(sumP[k], cMul(p, mna.H[k]));
+          sumY[k] = cAdd(sumY[k], mna.Yin[k]);
+        }
+      }
+      const spl = new Float64Array(idxs.length);
+      let zMin = 999;
+      for (let k = 0; k < idxs.length; k++) {
+        spl[k] = db(cAbs(sumP[k]));
+        const z = cAbs(sumY[k]) > 1e-9 ? 1 / cAbs(sumY[k]) : 999;
+        if (z < zMin) zMin = z;
+      }
+      const rmse = calcRmseAgainstTarget(spl, idxs, tilt);
+      const zPenalty = zMin < zFloor ? Math.pow(zFloor - zMin, 2) * 18 : 0;
+      return rmse + zPenalty;
+    }, 90);
+    evalCount = res.evals;
+    const bestNls = applyVarsToNetlists(res.x);
+    S.ways.forEach((w, wi) => { if (w.enabled) w.netlist = bestNls[wi]; });
+    summary = `已同步优化 <b>${vars.length}</b> 个无源 R/L/C 元件，并施加最低阻抗 ≥ ${zFloor} Ω 约束。`;
+  } else {
+    // 模式 3: 分频相位与延时自动对齐 (扫描 Way 2 延时 0..1.2ms 与正反相)
+    if (!S.ways[1].enabled) { toast('请先启用 Way 2（高音单元）后再进行分频相位对齐'); return; }
+    let bestCost = 1e9, bestDelay = 0, bestInv = false;
+    const usePassive = (S.xoMode === 'passive' || S.xoMode === 'hybrid');
+    const mna0 = usePassive ? solvePassiveSub(S.ways[0].netlist, pre[0].zDrv, idxs) : null;
+    const mna1 = usePassive ? solvePassiveSub(S.ways[1].netlist, pre[1].zDrv, idxs) : null;
+
+    for (const inv of [false, true]) {
+      for (let dMs = 0; dMs <= 1.201; dMs += 0.02) {
+        evalCount++;
+        const spl = new Float64Array(idxs.length);
+        const pol1 = inv ? -1 : 1;
+        for (let k = 0; k < idxs.length; k++) {
+          const f = FREQ_GRID[idxs[k]];
+          let p0 = pre[0].pWithXo[k];
+          if (mna0) p0 = cMul(p0, mna0.H[k]);
+          // 重新计算 Way 2 仅替换延时与极性
+          const origPol = S.ways[1].invert ? -1 : 1;
+          let p1 = cScale(pre[1].pBase[k].pNoDelay, pol1 / origPol);
+          p1 = cMul(p1, cExpj(-TAU * f * (dMs / 1000)));
+          if (S.xoMode !== 'passive') {
+            for (const bq of getXoBiquads(S.ways[1].xo)) p1 = cMul(p1, evalBiquadAt(bq, f));
+          }
+          if (mna1) p1 = cMul(p1, mna1.H[k]);
+          spl[k] = db(cAbs(cAdd(p0, p1)));
+        }
+        const cost = calcRmseAgainstTarget(spl, idxs, tilt);
+        if (cost < bestCost) { bestCost = cost; bestDelay = dMs; bestInv = inv; }
+      }
+    }
+    S.ways[1].delay = +bestDelay.toFixed(2);
+    S.ways[1].invert = bestInv;
+    summary = `已自动对齐 Way 2 高音时间相位：最佳延时 <b>${bestDelay.toFixed(2)} ms</b>，极性 <b>${bestInv ? '反相 (180°)' : '正相 (0°)'}</b>。`;
+  }
+
+  renderAll();
+  const splAfter = idxs.map(fi => SIM.splTotal[fi]);
+  const rmseAfter = calcRmseAgainstTarget(splAfter, idxs, tilt);
+  const dt = Math.round(performance.now() - t0);
+
+  $('#optBefore').textContent = rmseBefore.toFixed(2) + ' dB';
+  $('#optAfter').textContent = rmseAfter.toFixed(2) + ' dB';
+  $('#optMeta').textContent = `${dt} ms / ${evalCount}次`;
+  $('#optVerdict').innerHTML = `<span class="tag">优化完成</span>${summary} 频段误差由 <b>${rmseBefore.toFixed(2)} dB</b> 降至 <b>${rmseAfter.toFixed(2)} dB</b>，当前 Zmin = <b>${SIM.zMin.toFixed(2)} Ω</b>。`;
+  toast(`优化完成 (${dt} ms)`);
+}
+
+
+/* ---------------- 5.6 时域 IFFT (脉冲/阶跃响应) & 蒙特卡洛容差引擎 (V4) ---------------- */
+let MC_ENV = null; // { minDb, maxDb, maxSpread, worstZmin }
+
+function fftRadix2(re, im, inverse = false) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (inverse ? 2 : -2) * PI / len;
+    const wRe = Math.cos(ang), wIm = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let curRe = 1, curIm = 0;
+      for (let j = 0; j < len / 2; j++) {
+        const uRe = re[i + j], uIm = im[i + j];
+        const vRe = re[i + j + len / 2] * curRe - im[i + j + len / 2] * curIm;
+        const vIm = re[i + j + len / 2] * curIm + im[i + j + len / 2] * curRe;
+        re[i + j] = uRe + vRe; im[i + j] = uIm + vIm;
+        re[i + j + len / 2] = uRe - vRe; im[i + j + len / 2] = uIm - vIm;
+        const nextRe = curRe * wRe - curIm * wIm;
+        curIm = curRe * wIm + curIm * wRe;
+        curRe = nextRe;
+      }
+    }
+  }
+  if (inverse) {
+    for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  }
+}
+
+function computeTimeDomain(complexSpec) {
+  const N = 1024, fs = 48000;
+  const re = new Float64Array(N), im = new Float64Array(N);
+  // 线性插值到均匀 FFT 频点 0..fs/2，带 18kHz-22kHz 柔和余弦窗防振铃
+  let j = 0;
+  for (let k = 1; k < N / 2; k++) {
+    const f = k * fs / N;
+    if (f < FREQ_GRID[0] || f > 22000) continue;
+    while (j < NF - 2 && FREQ_GRID[j + 1] < f) j++;
+    let c;
+    if (f >= FREQ_GRID[NF - 1]) {
+      c = complexSpec[NF - 1];
+    } else {
+      const t = (f - FREQ_GRID[j]) / Math.max(1e-9, FREQ_GRID[j + 1] - FREQ_GRID[j]);
+      c = cx(
+        complexSpec[j].re + (complexSpec[j + 1].re - complexSpec[j].re) * t,
+        complexSpec[j].im + (complexSpec[j + 1].im - complexSpec[j].im) * t
+      );
+    }
+    // 高频余弦滚降窗
+    const win = f > 18000 ? 0.5 * (1 + Math.cos(PI * (f - 18000) / 4000)) : 1.0;
+    // 引入 1.0 ms 循环预延时，避免因果前冲被截断到数组末尾
+    const preDelay = cExpj(-TAU * f * 0.001);
+    const val = cScale(cMul(c, preDelay), win);
+    re[k] = val.re; im[k] = val.im;
+    re[N - k] = val.re; im[N - k] = -val.im; // 共轭对称保证实数时域信号
+  }
+  fftRadix2(re, im, true);
+
+  // 取前 528 点 (约 11 ms)，归一化脉冲响应并积分得到阶跃响应
+  const len = 528;
+  const ir = new Float64Array(len), step = new Float64Array(len), tMs = new Float64Array(len);
+  let maxIr = 1e-12, acc = 0, maxStep = 1e-12;
+  for (let i = 0; i < len; i++) {
+    tMs[i] = (i / fs) * 1000 - 1.0; // 对齐 0 ms 为主脉冲起始
+    ir[i] = re[i];
+    if (Math.abs(ir[i]) > maxIr) maxIr = Math.abs(ir[i]);
+    acc += re[i];
+    step[i] = acc;
+    if (Math.abs(step[i]) > maxStep) maxStep = Math.abs(step[i]);
+  }
+  for (let i = 0; i < len; i++) { ir[i] /= maxIr; step[i] /= maxStep; }
+  return { tMs, ir, step, len };
+}
+
+function runMonteCarlo() {
+  if (S.xoMode === 'active') {
+    toast('请先切换至「无源 MNA」或「混合模式」再运行元件容差分析');
+    return;
+  }
+  const t0 = performance.now();
+  const idxs = [];
+  for (let i = 0; i < NF; i++) idxs.push(i);
+  const pre = precomputeWayRawSub(idxs);
+
+  // 收集所有启用支路的 R/L/C 元件
+  const vars = [];
+  S.ways.forEach((way, wi) => {
+    if (!way.enabled) return;
+    String(way.netlist || '').split('\n').forEach((raw, li) => {
+      const line = raw.replace(/[#;].*$/, '').trim();
+      const p = line.split(/\s+/);
+      if (p.length >= 4 && ['R', 'L', 'C'].includes(p[0][0].toUpperCase())) {
+        const kind = p[0][0].toUpperCase();
+        const valSI = parseNetlistValue(p[3], kind);
+        if (valSI > 0) {
+          const disp = kind === 'L' ? valSI * 1e3 : kind === 'C' ? valSI * 1e6 : valSI;
+          vars.push({ wi, li, unit: kind === 'L' ? 'mH' : kind === 'C' ? 'uF' : '', disp });
+        }
+      }
+    });
+  });
+  if (!vars.length) { toast('未找到无源 R/L/C 元件'); return; }
+
+  const minDb = new Float64Array(NF).fill(999);
+  const maxDb = new Float64Array(NF).fill(-999);
+  let worstZmin = 999;
+  const trials = 24;
+
+  for (let tr = 0; tr < trials; tr++) {
+    const nlMap = S.ways.map(w => String(w.netlist || '').split('\n'));
+    for (const v of vars) {
+      const factor = 1 + (Math.random() * 2 - 1) * 0.05; // ±5% 均匀容差
+      const p = nlMap[v.wi][v.li].trim().split(/\s+/);
+      p[3] = (v.disp * factor).toFixed(3) + v.unit;
+      nlMap[v.wi][v.li] = p.join(' ');
+    }
+    const nls = nlMap.map(lines => lines.join('\n'));
+    const sumP = Array.from({ length: NF }, () => cx(0));
+    const sumY = Array.from({ length: NF }, () => cx(0));
+    for (let wi = 0; wi < S.ways.length; wi++) {
+      if (!S.ways[wi].enabled) continue;
+      const mna = solvePassiveWay(nls[wi], pre[wi].zDrv);
+      for (let i = 0; i < NF; i++) {
+        const p = (S.xoMode === 'hybrid') ? pre[wi].pWithXo[i] : pre[wi].pBase[i].pDelayed;
+        sumP[i] = cAdd(sumP[i], cMul(p, mna.H[i]));
+        sumY[i] = cAdd(sumY[i], mna.Yin[i]);
+      }
+    }
+    for (let i = 0; i < NF; i++) {
+      const spl = db(cAbs(sumP[i]));
+      if (spl < minDb[i]) minDb[i] = spl;
+      if (spl > maxDb[i]) maxDb[i] = spl;
+      if (FREQ_GRID[i] >= 20 && FREQ_GRID[i] <= 20000) {
+        const z = cAbs(sumY[i]) > 1e-9 ? 1 / cAbs(sumY[i]) : 999;
+        if (z < worstZmin) worstZmin = z;
+      }
+    }
+  }
+  let maxSpread = 0, spreadF = 1000;
+  for (let i = 0; i < NF; i++) {
+    if (FREQ_GRID[i] >= 50 && FREQ_GRID[i] <= 18000) {
+      const sp = maxDb[i] - minDb[i];
+      if (sp > maxSpread) { maxSpread = sp; spreadF = FREQ_GRID[i]; }
+    }
+  }
+  MC_ENV = { minDb, maxDb, maxSpread, spreadF, worstZmin };
+  S.curve.view = 'spl';
+  renderAll();
+  const dt = Math.round(performance.now() - t0);
+  $('#mnaVerdict').innerHTML = `<span class="tag">蒙特卡洛 ±5%</span>24 次随机容差仿真完成 (${dt} ms)。最大频响离散 <b>±${(maxSpread / 2).toFixed(2)} dB</b> @ ${Math.round(spreadF)} Hz，最差最低阻抗 <b>${worstZmin.toFixed(2)} Ω</b>（浅蓝包络已叠加至幅频图）。`;
+  toast(`±5% 容差分析完成 (${dt} ms)`);
+}
+
+/* ---------------- 6. FRD / ZMA / T/S 文本解析器 ---------------- */
+function parseFrdZma(text) {
+  const freqs = [], mags = [], phases = [];
+  for (const raw of String(text).split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || /^[#*!;\/a-zA-Z]/.test(line)) continue;
+    const p = line.split(/[\s,;]+/).map(Number);
+    if (p.length >= 2 && Number.isFinite(p[0]) && p[0] > 0 && Number.isFinite(p[1])) {
+      freqs.push(p[0]);
+      mags.push(p[1]);
+      phases.push(p.length >= 3 && Number.isFinite(p[2]) ? p[2] : 0);
+    }
+  }
+  if (freqs.length < 5) return null;
+  // 解缠相位并在 48 PPO 频网对数插值
+  const unw = [phases[0]];
+  for (let i = 1; i < phases.length; i++) {
+    let d = phases[i] - phases[i - 1];
+    while (d > 180) d -= 360;
+    while (d < -180) d += 360;
+    unw.push(unw[i - 1] + d);
+  }
+  const out = new Array(NF);
+  let j = 0;
+  for (let i = 0; i < NF; i++) {
+    const f = FREQ_GRID[i];
+    while (j < freqs.length - 2 && freqs[j + 1] < f) j++;
+    let mag, ph;
+    if (f <= freqs[0]) { mag = mags[0]; ph = unw[0]; }
+    else if (f >= freqs[freqs.length - 1]) { mag = mags[freqs.length - 1]; ph = unw[unw.length - 1]; }
+    else {
+      const t = Math.log(f / freqs[j]) / Math.max(1e-9, Math.log(freqs[j + 1] / freqs[j]));
+      mag = mags[j] + (mags[j + 1] - mags[j]) * t;
+      ph = unw[j] + (unw[j + 1] - unw[j]) * t;
+    }
+    out[i] = { mag, ph };
+  }
+  return out;
+}
+
+function parseTsTextSimple(raw) {
+  const map = {
+    name: 'name', model: 'name', '型号': 'name', '名称': 'name',
+    fs: 'Fs', f0: 'Fs', '谐振频率': 'Fs', '共振频率': 'Fs',
+    qts: 'Qts', '总q': 'Qts', qes: 'Qes', '电气q': 'Qes', qms: 'Qms', '机械q': 'Qms',
+    vas: 'Vas', '等效容积': 'Vas',
+    sd: 'Sd', '振膜面积': 'Sd', '有效面积': 'Sd',
+    xmax: 'Xmax', '线性冲程': 'Xmax', '最大冲程': 'Xmax',
+    re: 'Re', dcr: 'Re', '直流阻抗': 'Re', '直流电阻': 'Re',
+    sens: 'sens', spl: 'sens', sensitivity: 'sens', '灵敏度': 'sens',
+    mms: 'Mms', '振动质量': 'Mms', bl: 'BL', '力因子': 'BL',
+    le: 'Le', '音圈电感': 'Le', pe: 'Pe', rms: 'Pe', '额定功率': 'Pe'
+  };
+  const found = {};
+  for (const line of String(raw).split(/\r?\n/)) {
+    const clean = line.replace(/[：:=|,\t]+/g, ' ').trim();
+    if (!clean) continue;
+    const toks = clean.split(/\s+/);
+    for (let i = 0; i < toks.length - 1; i++) {
+      const k = map[toks[i].toLowerCase()];
+      if (!k || found[k] !== undefined) continue;
+      if (k === 'name') {
+        const nm = toks.slice(i + 1).join(' ').trim();
+        if (nm) found.name = nm.slice(0, 36);
+        break;
+      }
+      const m = toks[i + 1].match(/^([+\-]?\d+(?:\.\d+)?)(.*)$/);
+      if (m) {
+        let v = parseFloat(m[1]);
+        const u = ((m[2] || '') + (toks[i + 2] || '')).toLowerCase();
+        // 常见单位自动换算
+        if (k === 'Vas' && (u.startsWith('m3') || u.startsWith('m³'))) v *= 1000;
+        else if (k === 'Vas' && (u.startsWith('ml') || u.startsWith('cm3') || u.startsWith('cm³'))) v *= 0.001;
+        else if (k === 'Sd' && (u.startsWith('m2') || u.startsWith('m²'))) v *= 10000;
+        else if (k === 'Sd' && (u.startsWith('mm2') || u.startsWith('mm²'))) v *= 0.01;
+        else if (k === 'Le' && (u.startsWith('uh') || u.startsWith('µh'))) v *= 0.001;
+        found[k] = +v.toFixed(4);
+      }
+    }
+  }
+  if (found.Qts === undefined && found.Qms > 0 && found.Qes > 0) {
+    found.Qts = +((found.Qms * found.Qes) / (found.Qms + found.Qes)).toFixed(3);
+  }
+  return found;
+}
+
+/* ---------------- 7. 高清苹果风 Canvas 矢量图表 ---------------- */
+let TIP = null, DRAG = null;
+
+function resizeCanvas() {
+  const cv = $('#chart'); if (!cv) return null;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (w < 20) return null;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function getViewCfg() {
+  const v = S.curve.view;
+  if (v === 'spl' || v === 'offaxis') {
+    // VituixCAD 标准 50 dB 纵轴跨度，每 5 dB 一格
+    const top = Math.ceil((SIM.refSpl + 12) / 5) * 5;
+    return { min: top - 50, max: top, step: 5, unit: 'dB', dec: 1, rightPhase: v === 'spl' && S.curve.showPhase };
+  }
+  if (v === 'spin') {
+    const top = Math.ceil((SIM.refSpl + 10) / 5) * 5;
+    return { min: top - 50, max: top, step: 5, unit: 'dB', dec: 1, rightPhase: false, rightDI: true };
+  }
+  if (v === 'imp') {
+    let maxZ = 20;
+    for (let i = 0; i < NF; i++) {
+      if (FREQ_GRID[i] >= S.curve.fMin && FREQ_GRID[i] <= S.curve.fMax && SIM.impMag[i] > maxZ) maxZ = SIM.impMag[i];
+    }
+    const yMax = clamp(Math.ceil((maxZ * 1.12) / 10) * 10, 20, 120);
+    return { min: 0, max: yMax, step: yMax <= 40 ? 5 : 10, unit: 'Ω', dec: 1, rightPhase: S.curve.showPhase, impPhaseRange: true };
+  }
+  if (v === 'exc') {
+    const mx = Math.max(wayEq(S.ways[0]).Xmax * 1.5, 5);
+    const yMax = Math.ceil(mx);
+    return { min: 0, max: yMax, step: yMax <= 10 ? 1 : 2, unit: 'mm', dec: 2, rightPhase: false };
+  }
+  if (v === 'gd') {
+    const yMax = clamp(Math.ceil((SIM.gdPeak * 1.25) / 5) * 5, 15, 45);
+    return { min: -5, max: yMax, step: 5, unit: 'ms', dec: 1, rightPhase: false };
+  }
+  // Max SPL: 60 dB 跨度 (60 - 120 dB)
+  return { min: 60, max: 120, step: 10, unit: 'dB', dec: 1, rightPhase: false };
+}
+
+function drawChart() {
+  if (!SIM) runSimulation();
+  const r = resizeCanvas(); if (!r) return;
+  const { ctx, w, h } = r;
+  const cfg = getViewCfg();
+  const padL = 42, padR = (cfg.rightPhase || cfg.rightDI) ? 38 : 14, padT = 14, padB = 24;
+  const W = w - padL - padR, H = h - padT - padB;
+  const fMin = S.curve.fMin, fMax = S.curve.fMax;
+  const lf0 = Math.log(fMin), lf1 = Math.log(fMax);
+  const X = f => padL + (Math.log(clamp(f, fMin, fMax)) - lf0) / (lf1 - lf0) * W;
+  const Y = v => padT + (cfg.max - clamp(v, cfg.min, cfg.max)) / (cfg.max - cfg.min) * H;
+  const Yp = deg => cfg.impPhaseRange
+    ? padT + (90 - clamp(deg, -90, 90)) / 180 * H
+    : padT + (180 - clamp(deg, -180, 180)) / 360 * H;
+  const Ydi = di => padT + H - (clamp(di, -5, 35) + 5) / 40 * (H * 0.42);
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, w, h);
+
+  // 时域线性坐标视图 (脉冲响应 IR + 阶跃响应 Step)
+  if (S.curve.view === 'time' && SIM.timeDomain) {
+    const td = SIM.timeDomain;
+    const tMin = -1.0, tMax = 9.0;
+    const Xt = t => padL + (clamp(t, tMin, tMax) - tMin) / (tMax - tMin) * W;
+    const Yt = v => padT + (1.15 - clamp(v, -1.15, 1.15)) / 2.3 * H;
+    ctx.font = '10px ui-monospace, SF Mono, monospace';
+    ctx.lineWidth = 1;
+    // 垂直时间网格 (ms)
+    ctx.textAlign = 'center';
+    for (let t = -1; t <= 9; t += 1) {
+      const x = Xt(t);
+      ctx.strokeStyle = t === 0 ? 'rgba(0,122,255,0.28)' : 'rgba(0,0,0,0.05)';
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + H); ctx.stroke();
+      ctx.fillStyle = '#86868B'; ctx.fillText(t + 'ms', x, h - 7);
+    }
+    // 水平幅值网格
+    ctx.textAlign = 'right';
+    [-1.0, -0.5, 0, 0.5, 1.0].forEach(v => {
+      const y = Yt(v);
+      ctx.strokeStyle = v === 0 ? 'rgba(0,0,0,0.16)' : 'rgba(0,0,0,0.05)';
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + W, y); ctx.stroke();
+      ctx.fillStyle = '#86868B'; ctx.fillText(v.toFixed(1), padL - 6, y + 3.5);
+    });
+    const plotTd = (arr, color, width) => {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < td.len; i++) {
+        if (td.tMs[i] < tMin || td.tMs[i] > tMax) continue;
+        const x = Xt(td.tMs[i]), y = Yt(arr[i]);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.restore();
+    };
+    plotTd(td.ir, 'rgba(142, 142, 147, 0.72)', 1.3);
+    plotTd(td.step, '#007AFF', 2.3);
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)'; ctx.strokeRect(padL, padT, W, H);
+    return;
+  }
+
+  // VituixCAD 标准对数频率网格 (主十倍频 + 2/3/4/5/6/7/8/9 次网格)
+  ctx.font = '10px ui-monospace, SF Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 1;
+  const labelFreqs = new Set([10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10000, 20000]);
+  for (const dec of [10, 100, 1000, 10000]) {
+    for (let m = 1; m <= 9; m++) {
+      const f = dec * m;
+      if (f < fMin * 0.99 || f > fMax * 1.01) continue;
+      const x = X(f);
+      ctx.strokeStyle = m === 1 ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.04)';
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + H); ctx.stroke();
+      if (labelFreqs.has(f)) {
+        ctx.fillStyle = '#86868B';
+        ctx.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), x, h - 7);
+      }
+    }
+  }
+
+  // 水平网格 (按 cfg.step 精确分格)
+  ctx.textAlign = 'right';
+  const stepY = cfg.step || ((cfg.max - cfg.min) / 5);
+  for (let val = cfg.min; val <= cfg.max + 1e-6; val += stepY) {
+    const y = Y(val);
+    const isMajor = Math.abs(val) < 1e-6 || Math.abs(val % (stepY * 2)) < 1e-6;
+    ctx.strokeStyle = Math.abs(val) < 1e-6 ? 'rgba(0,0,0,0.16)' : (isMajor ? 'rgba(0,0,0,0.08)' : 'rgba(0,0,0,0.04)');
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + W, y); ctx.stroke();
+    if (isMajor || (cfg.max - cfg.min) / stepY <= 6) {
+      ctx.fillStyle = '#86868B';
+      ctx.fillText(val.toFixed(0), padL - 6, y + 3.5);
+    }
+  }
+  if (cfg.rightPhase) {
+    ctx.textAlign = 'left';
+    (cfg.impPhaseRange ? [-90, -45, 0, 45, 90] : [-180, -90, 0, 90, 180]).forEach(deg => {
+      ctx.fillStyle = '#32ADE6';
+      ctx.fillText(deg + '°', padL + W + 5, Yp(deg) + 3.5);
+    });
+  } else if (cfg.rightDI) {
+    ctx.textAlign = 'left';
+    [0, 5, 10, 15, 20].forEach(di => {
+      ctx.fillStyle = '#6E6E73';
+      ctx.fillText(di + 'dB', padL + W + 4, Ydi(di) + 3.5);
+    });
+  }
+
+  const plotLine = (arr, color, width, dash = null, isPhase = false) => {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round';
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < NF; i++) {
+      const f = FREQ_GRID[i];
+      if (f < fMin || f > fMax) continue;
+      const v = arr[i];
+      if (!Number.isFinite(v)) continue;
+      const x = X(f), y = isPhase ? Yp(v) : Y(v);
+      if (isPhase && started && Math.abs(v - arr[i - 1]) > 180) {
+        ctx.moveTo(x, y);
+      } else if (!started) {
+        ctx.moveTo(x, y); started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const view = S.curve.view;
+  if (view === 'spl') {
+    if (MC_ENV) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 122, 255, 0.14)';
+      ctx.beginPath();
+      let first = true;
+      for (let i = 0; i < NF; i++) {
+        const f = FREQ_GRID[i]; if (f < fMin || f > fMax) continue;
+        const x = X(f), y = Y(MC_ENV.maxDb[i]);
+        if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+      }
+      for (let i = NF - 1; i >= 0; i--) {
+        const f = FREQ_GRID[i]; if (f < fMin || f > fMax) continue;
+        ctx.lineTo(X(f), Y(MC_ENV.minDb[i]));
+      }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    if (S.curve.showWays) {
+      const wColors = ['#8E8E93', '#5856D6', '#34C759'];
+      S.ways.forEach((w, wi) => {
+        if (w.enabled) plotLine(SIM.waysDb[wi], wColors[wi], 1.3, [4, 3]);
+      });
+    }
+    if (S.curve.showTarget) {
+      const tilt = fnum(S.opt && S.opt.tilt, 0);
+      const tgt = new Float64Array(NF);
+      for (let i = 0; i < NF; i++) tgt[i] = SIM.refSpl + tilt * Math.log2(FREQ_GRID[i] / 1000);
+      plotLine(tgt, 'rgba(52, 199, 89, 0.75)', 1.5, [6, 4]);
+    }
+    if (S.curve.showPhase) plotLine(SIM.phaseTotal, 'rgba(50, 173, 230, 0.72)', 1.2, [3, 3], true);
+    plotLine(SIM.splTotal, '#007AFF', 2.4);
+  } else if (view === 'spin') {
+    // CTA-2034 经典配色：ON(蓝) LW(绿) ER(橙) SP(红) + 底部 DI 曲线
+    plotLine(SIM.spinSP, '#FF3B30', 1.7);
+    plotLine(SIM.spinER, '#FF9500', 1.7);
+    plotLine(SIM.spinLW, '#34C759', 2.0);
+    plotLine(SIM.splTotal, '#007AFF', 2.2);
+    // 绘制底部 DI 曲线
+    const plotDI = (arr, color, dash) => {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.4;
+      if (dash) ctx.setLineDash(dash);
+      ctx.beginPath(); let st = false;
+      for (let i = 0; i < NF; i++) {
+        const f = FREQ_GRID[i]; if (f < fMin || f > fMax) continue;
+        const x = X(f), y = Ydi(arr[i]);
+        if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.restore();
+    };
+    plotDI(SIM.spinSPDI, '#FF3B30', [4, 3]);
+    plotDI(SIM.spinERDI, '#32ADE6', [3, 3]);
+  } else if (view === 'imp') {
+    if (S.curve.showPhase) plotLine(SIM.impPhase, 'rgba(50, 173, 230, 0.72)', 1.2, [3, 3], true);
+    plotLine(SIM.impMag, '#007AFF', 2.3);
+    // 4Ω 警戒参考线
+    const y4 = Y(4);
+    ctx.save(); ctx.strokeStyle = 'rgba(255,59,48,0.45)'; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(padL, y4); ctx.lineTo(padL + W, y4); ctx.stroke(); ctx.restore();
+  } else if (view === 'offaxis') {
+    const isV = S.curve.offPlane === 'V';
+    const aCols = isV ? ['#FF9500', '#32ADE6', '#007AFF', '#34C759', '#5856D6'] : ['#007AFF', '#32ADE6', '#5856D6', '#8E8E93', '#C7C7CC'];
+    const dataSet = isV ? SIM.offAxisVDb : SIM.offAxisDb;
+    const refIdx = isV ? 2 : 0;
+    dataSet.forEach((arr, ai) => plotLine(arr, aCols[ai], ai === refIdx ? 2.4 : 1.5));
+  } else if (view === 'exc') {
+    plotLine(SIM.excArr, '#007AFF', 2.3);
+    const xm = wayEq(S.ways[0]).Xmax;
+    const yx = Y(xm);
+    ctx.save(); ctx.strokeStyle = '#FF3B30'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, yx); ctx.lineTo(padL + W, yx); ctx.stroke();
+    ctx.fillStyle = '#FF3B30'; ctx.textAlign = 'left'; ctx.fillText(`Xmax ${xm}mm`, padL + 6, yx - 5);
+    ctx.restore();
+  } else if (view === 'gd') {
+    plotLine(SIM.gdArr, '#007AFF', 2.3);
+  } else if (view === 'maxspl') {
+    plotLine(SIM.maxSplArr, '#007AFF', 2.3);
+  }
+
+  // F3 竖向参考标记
+  if (SIM.f3 >= fMin && SIM.f3 <= fMax && view === 'spl') {
+    const xf = X(SIM.f3);
+    ctx.save(); ctx.strokeStyle = 'rgba(0,122,255,0.35)'; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(xf, padT); ctx.lineTo(xf, padT + H); ctx.stroke();
+    ctx.fillStyle = '#007AFF'; ctx.textAlign = 'left'; ctx.fillText(`F3 ${SIM.f3.toFixed(0)}Hz`, xf + 4, padT + 12);
+    ctx.restore();
+  }
+
+  // 游标线
+  if (TIP && TIP.f >= fMin && TIP.f <= fMax) {
+    const x = X(TIP.f);
+    ctx.strokeStyle = 'rgba(29,29,31,0.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + H); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+  ctx.strokeRect(padL, padT, W, H);
+}
+
+function updateTip(f) {
+  if (!SIM) return;
+  f = clamp(f, S.curve.fMin, S.curve.fMax);
+  TIP = { f };
+  const idx = freqToIdx(f);
+  const v = S.curve.view;
+  let html = `<b>${f < 1000 ? f.toFixed(1) + ' Hz' : (f/1000).toFixed(2) + ' kHz'}</b><br>`;
+  if (v === 'spl') {
+    html += `总合成: <b>${SIM.splTotal[idx].toFixed(1)} dB</b><br>`;
+    html += `相位: <b>${SIM.phaseTotal[idx].toFixed(0)}°</b><br>`;
+    S.ways.forEach((w, wi) => { if (w.enabled) html += `Way${wi+1}: ${SIM.waysDb[wi][idx].toFixed(1)} dB<br>`; });
+  } else if (v === 'spin') {
+    html += `On-Axis: <b>${SIM.splTotal[idx].toFixed(1)} dB</b><br>`;
+    html += `Listening Win: <b>${SIM.spinLW[idx].toFixed(1)} dB</b><br>`;
+    html += `Early Refl: <b>${SIM.spinER[idx].toFixed(1)} dB</b><br>`;
+    html += `Sound Power: <b>${SIM.spinSP[idx].toFixed(1)} dB</b><br>`;
+    html += `SPDI / ERDI: <b>${SIM.spinSPDI[idx].toFixed(1)} / ${SIM.spinERDI[idx].toFixed(1)} dB</b>`;
+  } else if (v === 'imp') {
+    html += `总阻抗: <b>${SIM.impMag[idx].toFixed(2)} Ω</b><br>相位角: <b>${SIM.impPhase[idx].toFixed(1)}°</b>`;
+  } else if (v === 'offaxis') {
+    if (S.curve.offPlane === 'V') {
+      SIM.vAngles.forEach((a, ai) => { html += `垂直 ${a > 0 ? '+' + a : a}°: <b>${SIM.offAxisVDb[ai][idx].toFixed(1)} dB</b><br>`; });
+    } else {
+      SIM.angles.forEach((a, ai) => { html += `水平 ${a}°: <b>${SIM.offAxisDb[ai][idx].toFixed(1)} dB</b><br>`; });
+    }
+  } else if (v === 'exc') {
+    html += `1W 位移: <b>${SIM.excArr[idx].toFixed(2)} mm</b>`;
+  } else if (v === 'time') {
+    const td = SIM.timeDomain;
+    const tPos = clamp((Math.log(f) - Math.log(S.curve.fMin)) / Math.max(1e-6, Math.log(S.curve.fMax) - Math.log(S.curve.fMin)), 0, 1);
+    const tMs = -1.0 + tPos * 10.0;
+    const ti = clamp(Math.round((tMs + 1.0) * 48), 0, td.len - 1);
+    html = `<b>${tMs.toFixed(2)} ms</b><br>阶跃响应: <b>${td.step[ti].toFixed(3)}</b><br>脉冲响应: <b>${td.ir[ti].toFixed(3)}</b>`;
+  } else if (v === 'gd') {
+    html += `群延迟: <b>${SIM.gdArr[idx].toFixed(2)} ms</b>`;
+  } else {
+    html += `最大 SPL: <b>${SIM.maxSplArr[idx].toFixed(1)} dB</b>`;
+  }
+  const tip = $('#chartTip'); tip.innerHTML = html; tip.classList.remove('hidden');
+  drawChart();
+}
+
+function canvasF(clientX) {
+  const cv = $('#chart'), rect = cv.getBoundingClientRect();
+  const cfg = getViewCfg();
+  const padL = 42, padR = cfg.rightPhase ? 38 : 14, W = rect.width - padL - padR;
+  const t = clamp((clientX - rect.left - padL) / W, 0, 1);
+  return Math.exp(Math.log(S.curve.fMin) + t * (Math.log(S.curve.fMax) - Math.log(S.curve.fMin)));
+}
+
+function bindChart() {
+  const cv = $('#chart');
+  cv.addEventListener('pointerdown', e => {
+    DRAG = { x0: e.clientX, fMin: S.curve.fMin, fMax: S.curve.fMax };
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  cv.addEventListener('pointermove', e => {
+    if (DRAG) {
+      const dx = e.clientX - DRAG.x0;
+      if (Math.abs(dx) > 6) {
+        const W = cv.clientWidth - 60;
+        const shift = Math.exp(-dx / W * (Math.log(DRAG.fMax) - Math.log(DRAG.fMin)));
+        S.curve.fMin = clamp(DRAG.fMin * shift, 10, 5000);
+        S.curve.fMax = clamp(DRAG.fMax * shift, 100, 20000);
+        if (S.curve.fMax < S.curve.fMin * 1.5) S.curve.fMax = Math.min(20000, S.curve.fMin * 1.5);
+        renderFooters(); drawChart(); return;
+      }
+    }
+    updateTip(canvasF(e.clientX));
+  });
+  const end = () => { DRAG = null; };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerleave', () => { TIP = null; $('#chartTip').classList.add('hidden'); drawChart(); });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    const f = canvasF(e.clientX), k = e.deltaY > 0 ? 1.18 : 1 / 1.18;
+    const lo = Math.log(S.curve.fMin), hi = Math.log(S.curve.fMax), c = Math.log(f);
+    S.curve.fMin = clamp(Math.exp(c - (c - lo) * k), 10, 5000);
+    S.curve.fMax = clamp(Math.exp(c + (hi - c) * k), 100, 20000);
+    if (S.curve.fMax < S.curve.fMin * 1.5) S.curve.fMax = Math.min(20000, S.curve.fMin * 1.5);
+    renderFooters(); drawChart();
+  }, { passive: false });
+  cv.addEventListener('dblclick', () => { S.curve.fMin = 20; S.curve.fMax = 20000; renderFooters(); drawChart(); });
+  window.addEventListener('resize', () => drawChart());
+}
+
+/* ---------------- 8. UI 渲染与联动 ---------------- */
+let RAF = 0, SAVE_T = 0;
+
+function renderWayBar() {
+  $('#wayBar').innerHTML = S.ways.map((w, i) => `
+    <button class="way-card${i === S.activeWay ? ' active' : ''}${w.enabled ? '' : ' disabled'}" data-select-way="${i}">
+      <div class="wt"><span>Way ${i + 1}</span><span class="pill ${w.enabled ? 'green' : ''}">${w.enabled ? 'ON' : 'OFF'}</span></div>
+      <div class="ws">${escapeHtml(w.name || w.role)}</div>
+    </button>`).join('');
+  const w = S.ways[S.activeWay];
+  $('#activeWayLbl').textContent = `Way ${S.activeWay + 1} · ${w.name}`;
+  $('#dspWaySub').textContent = `当前编辑: Way ${S.activeWay + 1}`;
+  $('#wayEnSw').classList.toggle('on', !!w.enabled);
+  $('#wayInvSw').classList.toggle('on', !!w.invert);
+  if (document.activeElement !== $('#mnaNetlist')) $('#mnaNetlist').value = w.netlist || '';
+  renderMnaCards();
+  $('#frdStatus').innerHTML = (w.frdName || w.zmaName)
+    ? `实测数据：FRD <b>${escapeHtml(w.frdName || '未导入')}</b> · ZMA <b>${escapeHtml(w.zmaName || '未导入')}</b>`
+    : '当前使用 T/S + 活塞辐射复数解析模型（48 PPO，10Hz–20kHz）。';
+}
+
+function syncAllInputs() {
+  const w = S.ways[S.activeWay];
+  $$('[data-way]').forEach(el => {
+    const v = w[el.dataset.way];
+    if (v !== undefined && document.activeElement !== el) el.value = v;
+  });
+  $$('[data-wayxo]').forEach(el => {
+    const v = w.xo[el.dataset.wayxo];
+    if (v !== undefined && document.activeElement !== el) el.value = v;
+  });
+  $$('[data-bind]').forEach(el => {
+    const v = getPath(S, el.dataset.bind);
+    if (v !== undefined && document.activeElement !== el) el.value = v;
+  });
+  $('#baffleSw').classList.toggle('on', !!S.baffle.on);
+  $('#hpfSw').classList.toggle('on', !!S.dsp.hpfOn);
+  $('#ltSw').classList.toggle('on', !!S.dsp.ltOn);
+  $$('#boxSeg button').forEach(b => b.classList.toggle('on', b.dataset.boxtype === S.box.type));
+  ['sealed', 'vented', 'pr'].forEach(t => $('#box-' + t).classList.toggle('hidden', t !== S.box.type));
+  $('#boxTypeLbl').textContent = { sealed: '密闭箱', vented: '倒相箱', pr: '被动辐射器' }[S.box.type];
+
+  $$('#xoModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.xomode === S.xoMode));
+  $('#activeXoBox').classList.toggle('hidden', S.xoMode === 'passive');
+  $('#passiveXoBox').classList.toggle('hidden', S.xoMode === 'active');
+
+  $$('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === S.curve.view));
+  $$('#biquadFmtSeg button').forEach(b => b.classList.toggle('on', b.dataset.bqfmt === S.bqFmt));
+  $$('#prefChips .chip').forEach(b => b.classList.toggle('on', b.dataset.pref === S.pref));
+  if (S.opt) $$('#optModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.optmode === S.opt.mode));
+}
+
+
+// 无源分频可视化元件卡片渲染（与 MNA 网表双向实时同步）
+function renderMnaCards() {
+  const w = S.ways[S.activeWay];
+  const lines = String(w.netlist || '').split('\n');
+  const cards = [];
+  lines.forEach((raw, li) => {
+    const line = raw.replace(/[#;].*$/, '').trim();
+    if (!line) return;
+    const p = line.split(/\s+/);
+    if (p.length < 4) return;
+    const kind = p[0][0].toUpperCase();
+    if (kind !== 'R' && kind !== 'L' && kind !== 'C') return;
+    const n1 = p[1], n2 = p[2];
+    const valSI = parseNetlistValue(p[3], kind);
+    if (!(valSI > 0)) return;
+    let dispVal, unit, minV, maxV, stepV;
+    if (kind === 'L') { dispVal = valSI * 1e3; unit = 'mH'; minV = 0.05; maxV = 6.0; stepV = 0.02; }
+    else if (kind === 'C') { dispVal = valSI * 1e6; unit = 'uF'; minV = 0.5; maxV = 68; stepV = 0.2; }
+    else { dispVal = valSI; unit = 'Ω'; minV = 0.2; maxV = 33; stepV = 0.2; }
+    const dv = +dispVal.toFixed(2);
+    cards.push(`
+      <div class="mna-item">
+        <div class="mna-item-top">
+          <div class="mna-badge ${kind}">${kind}</div>
+          <div class="mna-item-name">${escapeHtml(p[0])}</div>
+          <div class="mna-item-nodes">节点 ${escapeHtml(n1)} → ${escapeHtml(n2)}</div>
+          <div class="mna-item-val">
+            <div class="inp"><input type="number" data-mnaline="${li}" data-mnaunit="${unit}" value="${dv}" step="${stepV}"><span class="u">${unit}</span></div>
+          </div>
+        </div>
+        <input class="range" type="range" data-mnaline="${li}" data-mnaunit="${unit}" min="${minV}" max="${Math.max(maxV, dv * 1.5)}" step="${stepV}" value="${dv}">
+      </div>`);
+  });
+  $('#mnaCards').innerHTML = cards.length ? cards.join('') : '<div class="hint">当前为直连模式，点击上方模板快速生成无源分频元件。</div>';
+}
+
+function renderPeq() {
+  $('#peqCount').textContent = S.dsp.peq.filter(p => p.on).length + ' / ' + S.dsp.peq.length + ' 段启用';
+  $('#peqList').innerHTML = S.dsp.peq.map((p, i) => `
+    <div class="peqrow">
+      <button class="idx" data-peq-del="${i}" title="删除">×</button>
+      <div class="field"><div class="lab"><span>频率</span><em>Hz</em></div><div class="inp"><input type="number" data-peq="${i}.f" value="${p.f}" step="10"></div></div>
+      <div class="field"><div class="lab"><span>增益</span><em>dB</em></div><div class="inp"><input type="number" data-peq="${i}.g" value="${p.g}" step="0.5"></div></div>
+      <div class="field"><div class="lab"><span>Q</span><em>—</em></div><div class="inp"><input type="number" data-peq="${i}.q" value="${p.q}" step="0.1"></div></div>
+      <div class="switch${p.on ? ' on' : ''}" data-peq-toggle="${i}"><i></i></div>
+    </div>`).join('');
+}
+
+function renderFooters() {
+  $('#footL').textContent = S.curve.fMin >= 1000 ? (S.curve.fMin/1000).toFixed(1) + ' kHz' : Math.round(S.curve.fMin) + ' Hz';
+  $('#footR').textContent = S.curve.fMax >= 1000 ? (S.curve.fMax/1000).toFixed(1) + ' kHz' : Math.round(S.curve.fMax) + ' Hz';
+}
+
+function renderLegend() {
+  const v = S.curve.view;
+  let html = '';
+  if (v === 'spl') {
+    html += `<span class="lg on"><i style="background:#007AFF"></i>总合成 SPL</span>`;
+    if (S.curve.showTarget) html += `<span class="lg on"><i style="background:#34C759"></i>目标曲线 (${fnum(S.opt && S.opt.tilt, 0).toFixed(1)} dB/oct)</span>`;
+    if (S.curve.showPhase) html += `<span class="lg on"><i style="background:#32ADE6"></i>合成相位</span>`;
+    const cols = ['#8E8E93', '#5856D6', '#34C759'];
+    S.ways.forEach((w, i) => { if (w.enabled) html += `<span class="lg on"><i style="background:${cols[i]}"></i>Way ${i+1}</span>`; });
+  } else if (v === 'spin') {
+    html += `<span class="lg on"><i style="background:#007AFF"></i>On-Axis</span>`;
+    html += `<span class="lg on"><i style="background:#34C759"></i>Listening Window</span>`;
+    html += `<span class="lg on"><i style="background:#FF9500"></i>Early Reflections</span>`;
+    html += `<span class="lg on"><i style="background:#FF3B30"></i>Sound Power / SPDI</span>`;
+    html += `<span class="lg on"><i style="background:#32ADE6"></i>ERDI</span>`;
+  } else if (v === 'imp') {
+    const impLbl = S.xoMode === 'active' ? `Way ${S.activeWay + 1} 单体阻抗 |Z| (有源独立驱动)` : '系统并联总阻抗 |Z|';
+    html += `<span class="lg on"><i style="background:#007AFF"></i>${impLbl}</span>`;
+    if (S.curve.showPhase) html += `<span class="lg on"><i style="background:#32ADE6"></i>阻抗相位</span>`;
+  } else if (v === 'offaxis') {
+    if (S.curve.offPlane === 'V') {
+      const cols = ['#FF9500', '#32ADE6', '#007AFF', '#34C759', '#5856D6'];
+      SIM.vAngles.forEach((a, i) => { html += `<span class="lg on"><i style="background:${cols[i]}"></i>${a > 0 ? '+' + a : a}° 垂直</span>`; });
+    } else {
+      const cols = ['#007AFF', '#32ADE6', '#5856D6', '#8E8E93', '#C7C7CC'];
+      SIM.angles.forEach((a, i) => { html += `<span class="lg on"><i style="background:${cols[i]}"></i>${a}° 水平</span>`; });
+    }
+  } else if (v === 'exc') {
+    html += `<span class="lg on"><i style="background:#007AFF"></i>Way 1 锥盆位移 (1W)</span><span class="lg on"><i style="background:#FF3B30"></i>Xmax 限制线</span>`;
+  } else if (v === 'time') {
+    html += `<span class="lg on"><i style="background:#007AFF"></i>阶跃响应 (Step Response)</span>`;
+    html += `<span class="lg on"><i style="background:#8E8E93"></i>脉冲响应 (Impulse Response)</span>`;
+  } else if (v === 'gd') {
+    html += `<span class="lg on"><i style="background:#007AFF"></i>系统群延迟 (ms)</span>`;
+  } else {
+    html += `<span class="lg on"><i style="background:#007AFF"></i>最大声压 (耦合 Xmax 与 Pe)</span>`;
+  }
+  $('#legend').innerHTML = html;
+}
+
+function renderBiquadExport() {
+  const list = [];
+  if (S.dsp.hpfOn) {
+    list.push({ label: `Master HPF LR4-1 ${S.dsp.hpfFreq}Hz`, ...makeBiquad('hpf', fnum(S.dsp.hpfFreq, 35), 0.7071, 0) });
+    list.push({ label: `Master HPF LR4-2 ${S.dsp.hpfFreq}Hz`, ...makeBiquad('hpf', fnum(S.dsp.hpfFreq, 35), 0.7071, 0) });
+  }
+  S.dsp.peq.forEach((p, idx) => {
+    if (p.on) list.push({ label: `PEQ${idx+1} ${p.f}Hz ${p.g}dB Q=${p.q}`, ...makeBiquad('peq', p.f, p.q, p.g) });
+  });
+  const w = S.ways[S.activeWay];
+  if (S.xoMode !== 'passive') {
+    getXoBiquads(w.xo).forEach(b => list.push({ ...b, label: `Way${S.activeWay+1} ` + b.label }));
+  }
+  if (S.bqFmt === 'c') {
+    if (!list.length) { $('#biquadOut').textContent = '// 当前无启用的有源 Biquad 滤波器'; return; }
+    const rows = list.map(b => `  { ${b.b0.toFixed(8)}f, ${b.b1.toFixed(8)}f, ${b.b2.toFixed(8)}f, ${b.a1.toFixed(8)}f, ${b.a2.toFixed(8)}f }, // ${b.label}`);
+    $('#biquadOut').textContent = `// Fs = 48000 Hz, Direct Form I/II [b0, b1, b2, a1, a2]\nstatic const float dsp_biquads[${list.length}][5] = {\n${rows.join('\n')}\n};`;
+  } else {
+    const lines = ['# Equalizer APO Configuration (Generated by KAKA STUDIO PRO)'];
+    if (S.dsp.hpfOn) lines.push(`Filter: ON HPQ Fc ${S.dsp.hpfFreq} Hz Q 0.7071\nFilter: ON HPQ Fc ${S.dsp.hpfFreq} Hz Q 0.7071`);
+    S.dsp.peq.forEach(p => { if (p.on) lines.push(`Filter: ON PK Fc ${p.f} Hz Gain ${p.g} dB Q ${p.q}`); });
+    $('#biquadOut').textContent = lines.join('\n');
+  }
+}
+
+function renderTools() {
+  const vb = Math.max(0.5, fnum(S.tools.boxVb, 11.5)), th = clamp(fnum(S.tools.thick, 15), 3, 40) / 1000;
+  const rat = { gold:[1,1.618,0.618], square:[1,1,0.72], tall:[1,1.35,2.2] }[S.tools.ratio] || [1,1.618,0.618];
+  const k = Math.cbrt((vb / 1000) / (rat[0] * rat[1] * rat[2]));
+  const inn = rat.map(r => r * k * 100), out = inn.map(v => v + th * 200);
+  $('#boxSizeOut').textContent =
+    `净容积 ${vb.toFixed(2)} L · 板厚 ${fnum(S.tools.thick,15)} mm\n` +
+    `内尺寸 (W×H×D): ${inn[0].toFixed(1)} × ${inn[1].toFixed(1)} × ${inn[2].toFixed(1)} cm\n` +
+    `外尺寸 (W×H×D): ${out[0].toFixed(1)} × ${out[1].toFixed(1)} × ${out[2].toFixed(1)} cm\n` +
+    `前/后板 ×2: ${out[0].toFixed(1)} × ${out[1].toFixed(1)} cm\n` +
+    `左/右板 ×2: ${out[2].toFixed(1)} × ${out[1].toFixed(1)} cm\n` +
+    `顶/底板 ×2: ${out[0].toFixed(1)} × ${out[2].toFixed(1)} cm`;
+
+  const dia = fnum(S.tools.sdDia, 13.3), eff = clamp(fnum(S.tools.sdEff, 0.78), 0.5, 1);
+  const sd = PI * Math.pow(dia * eff / 2, 2);
+  const rL = Math.max(1, fnum(S.tools.roomL, 4.5)), rW = Math.max(1, fnum(S.tools.roomW, 3.4));
+  const m1 = C0 / (2 * rL), m2 = C0 / (2 * rW);
+  $('#miscOut').textContent =
+    `有效辐射面积 Sd = ${sd.toFixed(1)} cm² (有效直径 ${(dia * eff).toFixed(2)} cm)\n` +
+    `房间一阶驻波: 长度方向 ${m1.toFixed(1)} Hz · 宽度方向 ${m2.toFixed(1)} Hz\n` +
+    `房间二阶驻波: 长度方向 ${(m1*2).toFixed(1)} Hz · 宽度方向 ${(m2*2).toFixed(1)} Hz`;
+}
+
+function renderAll() {
+  runSimulation();
+  renderWayBar();
+  syncAllInputs();
+  renderCompare();
+  renderBiquadExport();
+  renderTools();
+  renderFooters();
+  renderLegend();
+
+  // 更新读数条与所有 data-out
+  const outMap = {
+    f3: SIM.f3, fbStr: SIM.fbStr, fb: SIM.Fb, vb: SIM.vbPhys, zMin: SIM.zMin,
+    qtc: SIM.qtc, gd: SIM.gdPeak, portVel: SIM.portVel, xF3: SIM.xF3, spl40: SIM.spl40
+  };
+  $$('[data-out]').forEach(el => {
+    const val = outMap[el.dataset.out];
+    const dp = el.dataset.dp !== undefined ? +el.dataset.dp : null;
+    const txt = (typeof val === 'number' && dp !== null) ? val.toFixed(dp) : String(val ?? '--');
+    if (el.tagName === 'INPUT') el.value = txt;
+    else if (el.firstChild && el.firstChild.nodeType === 3) el.firstChild.nodeValue = txt;
+    else el.textContent = txt;
+  });
+  const cz = $('#cellZmin');
+  cz.classList.remove('warn', 'bad');
+  if (SIM.zMin < 3.0) cz.classList.add('bad');
+  else if (SIM.zMin < 4.0) cz.classList.add('warn');
+
+  // Qts 与物理下限诊断
+  const curEq = wayEq(S.ways[S.activeWay]);
+  $('#qtsPin').style.left = clamp((curEq.Qts - 0.15) / 1.05 * 100, 2, 98) + '%';
+  const qDesc = curEq.Qts < 0.35 ? '强阻尼 · 非常适合倒相箱' : curEq.Qts <= 0.5 ? '通用阻尼 · 倒相 / 密闭皆可' : curEq.Qts <= 0.7 ? '偏软阻尼 · 优先密闭或 PR' : '高 Qts · 仅建议密闭箱';
+  $('#qtsVerdict').innerHTML = `<span class="tag">Qts ${curEq.Qts.toFixed(3)}</span><b>${qDesc}</b>。等效 Vas=${curEq.Vas.toFixed(2)} L，Sd=${curEq.Sd.toFixed(1)} cm²，Re=${curEq.Re.toFixed(2)} Ω。`;
+  $('#limitVerdict').innerHTML = `<span class="tag">冲程下限</span>目标 ${S.limit.targetSPL} dB @ ${S.limit.distance} m 下，Way 1 线性不失真下限约为 <b>${SIM.fMinPhys.toFixed(1)} Hz</b>。`;
+
+  // 障板与箱体诊断
+  const fStep = 11500 / Math.min(fnum(S.baffle.w, 20), fnum(S.baffle.h, 34));
+  $('#baffleVerdict').innerHTML = S.baffle.on
+    ? `<span class="tag">障板阶跃</span>面板 ${S.baffle.w} × ${S.baffle.h} cm，-3dB 阶跃中心约 <b>${fStep.toFixed(0)} Hz</b>，已将边缘二次衍射叠加至单元复声压。`
+    : `<span class="tag">无限障板</span>当前未叠加障板衍射（2π 理想半空间响应）。`;
+  $('#effVbHint').innerHTML = `吸音棉 ${S.box.stuffing}%：物理容积 <b>${SIM.vbPhys.toFixed(2)} L</b> → 等效容积 <b>${SIM.vbEff.toFixed(2)} L</b>`;
+  const bv = $('#boxVerdict');
+  bv.classList.remove('warn', 'bad');
+  if (S.box.type === 'vented' && SIM.mach > 0.05) bv.classList.add('warn');
+  bv.innerHTML = `<span class="tag">箱体评估</span>F3 = <b>${SIM.f3.toFixed(1)} Hz</b>，群延迟峰值 ${SIM.gdPeak.toFixed(1)} ms。` +
+    (S.box.type === 'vented' ? `倒相管风速 ${SIM.portVel.toFixed(1)} m/s (Mach ${SIM.mach.toFixed(3)})${SIM.mach > 0.05 ? '，<b>风噪偏高请加大管径</b>。' : '，风速安全。'}` : '');
+
+  // MNA 诊断
+  const curWayRes = SIM.wayResults[S.activeWay];
+  $('#mnaVerdict').innerHTML = `<span class="tag">MNA 求解器</span>已解析 <b>${curWayRes.mnaElemCount}</b> 个无源元件，代入真实复阻抗。系统最低阻抗 <b>${SIM.zMin.toFixed(2)} Ω</b> @ ${SIM.zMinF.toFixed(0)} Hz。`;
+
+  // 曲线关键指标表
+  const rows = [
+    ['系统参考灵敏度 (300–1.2kHz)', SIM.refSpl.toFixed(1) + ' dB'],
+    ['系统下潜 F3 (−3 dB)', SIM.f3.toFixed(1) + ' Hz'],
+    ['箱体调谐 Fb / Fc', SIM.Fb.toFixed(1) + ' Hz'],
+    ['系统最低阻抗 Zmin', `${SIM.zMin.toFixed(2)} Ω @ ${SIM.zMinF.toFixed(0)} Hz`],
+    ['群延迟峰值 (< 200 Hz)', SIM.gdPeak.toFixed(1) + ' ms'],
+    ['40 Hz 最大输出能力', `${SIM.spl40.toFixed(1)} dB @ ${S.limit.distance} m`],
+    ['分频架构模式', { active:'有源 DSP', passive:'无源 MNA', hybrid:'混合模式' }[S.xoMode]]
+  ];
+  $('#curveTable').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  $('#curveSub').textContent = { spl:'幅频与相位 (48 PPO)', spin:'ANSI/CTA-2034 Spinorama', imp:'系统输入阻抗', offaxis:'3D 水平离轴 (0°–60°)', exc:'锥盆位移 @1W', time:'时域阶跃与脉冲响应 (IFFT 48kHz)', gd:'系统群延迟', maxspl:'最大声压上限' }[S.curve.view];
+
+  drawChart();
+  scheduleSave();
+}
+
+function scheduleRender() {
+  cancelAnimationFrame(RAF);
+  RAF = requestAnimationFrame(renderAll);
+}
+
+/* ---------------- 9. 存储、型号库与报告 ---------------- */
+function loadState() {
+  S = deepClone(DEFAULT_STATE);
+  S.library = deepClone(BUILTIN_LIBRARY);
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved && saved.ways && saved.box && saved.dsp) {
+        Object.assign(S, saved);
+        if (!S.opt) S.opt = deepClone(DEFAULT_STATE.opt);
+        S.library = Object.assign({}, saved.library || {}, deepClone(BUILTIN_LIBRARY));
+      }
+    }
+  } catch (e) {}
+}
+function scheduleSave() {
+  clearTimeout(SAVE_T);
+  SAVE_T = setTimeout(() => {
+    try {
+      // 不把巨大的 .frd/.zma 数组存入 localStorage 避免超限
+      const slim = deepClone(S);
+      slim.ways.forEach(w => { w.frd = null; w.zma = null; w.frdName = ''; w.zmaName = ''; });
+      localStorage.setItem(STORE_KEY, JSON.stringify(slim));
+    } catch (e) {}
+  }, 500);
+}
+function refreshLib() {
+  const keys = Object.keys(S.library || {});
+  const curName = (S.ways && S.ways[S.activeWay]) ? S.ways[S.activeWay].name : '';
+  $('#presetChips').innerHTML = PRESETS.map((p, i) => `<button class="chip${curName === p.name ? ' on' : ''}" data-preset="${i}">${escapeHtml(p.name)}</button>`).join('');
+  const sel = $('#libSel');
+  sel.innerHTML = '<option value="">更多扬声器</option>' + keys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+  sel.value = (curName && S.library && S.library[curName]) ? curName : '';
+  $('#libCount').textContent = keys.length + ' 组';
+}
+
+function buildReport() {
+  const L = [
+    '===== KAKA STUDIO PRO · 音箱仿真报告 =====',
+    '时间: ' + new Date().toLocaleString('zh-CN'),
+    `分频模式: ${S.xoMode.toUpperCase()} | 障板衍射: ${S.baffle.on ? S.baffle.w + '×' + S.baffle.h + ' cm' : '关闭'}`,
+    '',
+    '【多单元配置】'
+  ];
+  S.ways.forEach((w, i) => {
+    if (!w.enabled) return;
+    L.push(`  Way ${i+1}: ${w.name} | 坐标(${w.x}, ${w.y}, ${w.z})mm | 增益 ${w.gain}dB | 延时 ${w.delay}ms | 极性 ${w.invert ? '反相' : '正相'}`);
+    L.push(`    T/S: Fs=${w.Fs}Hz, Qts=${w.Qts}, Vas=${w.Vas}L, Sd=${w.Sd}cm², Xmax=${w.Xmax}mm, Re=${w.Re}Ω, Sens=${w.sens}dB`);
+  });
+  L.push('', '【箱体与核心仿真结果】');
+  L.push(`  箱型: ${S.box.type} | 净容积 Vb=${SIM.vbPhys.toFixed(2)} L (等效 ${SIM.vbEff.toFixed(2)} L) | 调谐 Fb=${SIM.Fb.toFixed(1)} Hz`);
+  L.push(`  系统 F3 下潜: ${SIM.f3.toFixed(1)} Hz | 参考灵敏度: ${SIM.refSpl.toFixed(1)} dB`);
+  L.push(`  系统最低阻抗: ${SIM.zMin.toFixed(2)} Ω @ ${SIM.zMinF.toFixed(0)} Hz`);
+  L.push(`  群延迟峰值: ${SIM.gdPeak.toFixed(1)} ms | 40Hz 最大声压: ${SIM.spl40.toFixed(1)} dB @ ${S.limit.distance} m`);
+  REPORT_TEXT = L.join('\n');
+  return REPORT_TEXT;
+}
+
+/* ---------------- 10. 工具函数与弹窗 ---------------- */
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2000);
+}
+function openSheet(html) {
+  $('#sheet').innerHTML = html + '<div class="btnrow"><button class="btn pri full" data-act="sheet-close">关闭</button></div>';
+  $('#modal').classList.add('show');
+}
+function closeSheet() { $('#modal').classList.remove('show'); }
+function downloadFile(name, content, mime = 'text/plain;charset=utf-8') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+function copyText(txt) {
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('已复制到剪贴板'));
+  else toast('请手动全选复制');
+}
+
+const HELP = {
+  main: `<h3>KAKA STUDIO PRO · 使用指南</h3>
+    <p>本工作站采用<b>全频段复数域 (48 PPO, 10Hz–20kHz)</b>计算架构，对标 VituixCAD 的核心物理仿真流程：</p>
+    <p>· <b>多单元与 3D 坐标</b>：支持 3 路单元独立配置 $(X, Y, Z)$ 坐标，自动计算几何声程差相位旋转与 0°–60° 离轴指向性。<br>
+    · <b>障板衍射</b>：基于矩形边缘二次声源离散积分，还原障板阶跃 (-6dB) 与边缘波纹。<br>
+    · <b>无源分频 MNA</b>：直接代入单元真实复阻抗（解析或实测 .zma）求解导纳矩阵，精准计算最低阻抗点。<br>
+    · <b>有源 DSP 与导出</b>：标准 RBJ Biquad 级联，一键导出 C 数组或 Equalizer APO 配置。</p>`,
+  ways: `<h3>多单元槽位与声学坐标</h3><p>X/Y/Z 为单元声学中心相对箱体参考点的坐标（mm）。Z 轴正值表示单元声学中心向箱内凹陷（如低音锥盆相对高音球顶更深），会直接改变分频点相位叠加结果。</p>`,
+  baffle: `<h3>障板衍射 (Baffle Diffraction)</h3><p>声音波长大于面板宽度时向 4π 全空间辐射（-6dB），波长小于面板宽度时受障板反射呈 2π 半空间辐射。偏心安装与边缘倒角可有效平滑中高频衍射峰谷。</p>`,
+  mna: `<h3>无源分频 MNA 网表语法</h3><p>每行一个元件：<code>L1 1 2 1.0mH 0.35</code>（第 5 列为寄生 DCR/ESR）。节点 <code>1</code> 为功放正极输入，<code>0</code> 为地线，<code>D 2 0</code> 表示扬声器接在节点 2 与 0 之间。</p>`,
+  ts: `<h3>粘贴 T/S 参数</h3><p>直接粘贴规格书文本（如 <code>Fs 46 Hz</code>、<code>Qts 0.36</code>、<code>Vas 12.5 L</code>），系统自动识别并写入当前单元槽位。</p>`,
+  qts: `<h3>Qts 阻尼与箱型</h3><p>Qts &lt; 0.38 适合倒相箱；0.4–0.55 密闭/倒相通用；&gt; 0.6 建议密闭箱或被动辐射器。</p>`,
+  opt: `<h3>自动分频与均衡优化器</h3><p>· <b>自动 PEQ 拉直</b>：在复数域自动寻优 4 段参量均衡，限制最大提升 +4 dB 以保护低音冲程。<br>· <b>无源 R/L/C 寻优</b>：直接调整所有启用支路的无源网表元件值，在拉平合成频响的同时严格约束系统最低阻抗不低于设定下限。<br>· <b>分频相位对齐</b>：扫描高音延时（0–1.2 ms）与正反相极性，自动消除因单元 Z 轴声学中心偏移导致的分频点相位抵消凹陷。</p>`
+};
+
+/* ---------------- 11. 事件总线 ---------------- */
+function switchPage(p) {
+  const isDesktop = window.innerWidth >= 1024;
+  $('#workspace').classList.toggle('curve-focus', isDesktop && p === 'curve');
+  $$('.page').forEach(sec => {
+    if (isDesktop && sec.id === 'page-curve') return;
+    sec.classList.toggle('active', sec.id === 'page-' + p);
+  });
+  $$('#tabbar button, #desktopNav button').forEach(b => b.classList.toggle('on', b.dataset.page === p));
+  if (p === 'curve') requestAnimationFrame(() => drawChart());
+}
+
+function bindEvents() {
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (el.id === 'mnaNetlist') { S.ways[S.activeWay].netlist = el.value; scheduleRender(); return; }
+    if (el.dataset.mnaline !== undefined) {
+      const li = +el.dataset.mnaline, unit = el.dataset.mnaunit;
+      const val = Math.max(0.01, fnum(el.value, 1));
+      const lines = String(S.ways[S.activeWay].netlist || '').split('\n');
+      if (lines[li]) {
+        const p = lines[li].trim().split(/\s+/);
+        if (p.length >= 4) {
+          p[3] = val.toFixed(2) + (unit === 'Ω' ? '' : unit);
+          lines[li] = p.join(' ');
+          S.ways[S.activeWay].netlist = lines.join('\n');
+          // 同步同一元件的输入框与滑块
+          $$(`[data-mnaline="${li}"]`).forEach(o => { if (o !== el) o.value = val; });
+          $('#mnaNetlist').value = S.ways[S.activeWay].netlist;
+          scheduleRender();
+        }
+      }
+      return;
+    }
+    if (el.dataset.way) {
+      const k = el.dataset.way;
+      const v = (el.tagName === 'SELECT' || el.type === 'text') ? el.value : fnum(el.value, 0);
+      S.ways[S.activeWay][k] = v;
+      $$(`[data-way="${k}"]`).forEach(o => { if (o !== el) o.value = v; });
+      scheduleRender(); return;
+    }
+    if (el.dataset.wayxo) {
+      const k = el.dataset.wayxo;
+      S.ways[S.activeWay].xo[k] = el.tagName === 'SELECT' ? el.value : fnum(el.value, 0);
+      scheduleRender(); return;
+    }
+    if (el.dataset.peq) {
+      const [i, k] = el.dataset.peq.split('.');
+      S.dsp.peq[+i][k] = fnum(el.value, 0);
+      scheduleRender(); return;
+    }
+    if (el.dataset.bind) {
+      const p = el.dataset.bind;
+      const v = (el.tagName === 'SELECT' || el.type === 'text') ? el.value : fnum(el.value, 0);
+      setPath(S, p, v);
+      $$(`[data-bind="${p}"]`).forEach(o => { if (o !== el) o.value = v; });
+      scheduleRender(); return;
+    }
+  });
+
+  $('#libSel').addEventListener('change', e => {
+    const k = e.target.value;
+    if (k && S.library[k]) {
+      Object.assign(S.ways[S.activeWay], deepClone(S.library[k]));
+      refreshLib(); scheduleRender(); toast('已载入 ' + k);
+    }
+  });
+
+  document.addEventListener('click', e => {
+    const pg = e.target.closest('[data-page]');
+    if (pg) { switchPage(pg.dataset.page); return; }
+
+    const sw = e.target.closest('[data-select-way]');
+    if (sw) { S.activeWay = +sw.dataset.selectWay; scheduleRender(); return; }
+
+    const pr = e.target.closest('[data-preset]');
+    if (pr) {
+      Object.assign(S.ways[S.activeWay], deepClone(PRESETS[+pr.dataset.preset]));
+      refreshLib(); scheduleRender(); toast('已载入预设: ' + PRESETS[+pr.dataset.preset].name); return;
+    }
+
+    const bt = e.target.closest('[data-boxtype]');
+    if (bt) { S.box.type = bt.dataset.boxtype; scheduleRender(); return; }
+
+    const xm = e.target.closest('[data-xomode]');
+    if (xm) { S.xoMode = xm.dataset.xomode; scheduleRender(); return; }
+
+    const vw = e.target.closest('[data-view]');
+    if (vw) { S.curve.view = vw.dataset.view; scheduleRender(); return; }
+
+    const pf = e.target.closest('[data-pref]');
+    if (pf) { S.pref = pf.dataset.pref; scheduleRender(); return; }
+
+    const om = e.target.closest('[data-optmode]');
+    if (om) { if (!S.opt) S.opt = { mode: 'peq', fLow: 120, fHigh: 16000, tilt: 0, zMinFloor: 4.0 }; S.opt.mode = om.dataset.optmode; scheduleRender(); return; }
+
+    const bf = e.target.closest('[data-bqfmt]');
+    if (bf) { S.bqFmt = bf.dataset.bqfmt; scheduleRender(); return; }
+
+    const mt = e.target.closest('[data-mnatpl]');
+    if (mt) {
+      S.ways[S.activeWay].netlist = MNA_TEMPLATES[mt.dataset.mnatpl];
+      scheduleRender(); toast('已应用无源模板'); return;
+    }
+
+    const ap = e.target.closest('[data-apply]');
+    if (ap) {
+      const r = LAST_SCHEMES[ap.dataset.apply] || recommendScheme(ap.dataset.apply);
+      applyRecommendedScheme(r);
+      toast(`已应用 ${r.type.toUpperCase()} (${r.alignTag}) 及配套结构参数`); return;
+    }
+
+    const pt = e.target.closest('[data-peq-toggle]');
+    if (pt) { const i = +pt.dataset.peqToggle; S.dsp.peq[i].on = !S.dsp.peq[i].on; renderPeq(); scheduleRender(); return; }
+
+    const pd = e.target.closest('[data-peq-del]');
+    if (pd) { if (S.dsp.peq.length > 1) { S.dsp.peq.splice(+pd.dataset.peqDel, 1); renderPeq(); scheduleRender(); } return; }
+
+    const hp = e.target.closest('[data-help]');
+    if (hp) { openSheet(HELP[hp.dataset.help] || HELP.main); return; }
+
+    const actEl = e.target.closest('[data-act]');
+    if (actEl) handleAction(actEl.dataset.act);
+    if (e.target.id === 'modal') closeSheet();
+  });
+
+  $('#fileInput').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const txt = String(rd.result || '');
+      const ext = f.name.split('.').pop().toLowerCase();
+      if (FILE_IMPORT_MODE === 'frd' || ext === 'frd') {
+        const parsed = parseFrdZma(txt);
+        if (!parsed) { toast('FRD 解析失败'); return; }
+        S.ways[S.activeWay].frd = parsed.map(p => cScale(cExpj(p.ph * PI / 180), Math.pow(10, p.mag / 20)));
+        S.ways[S.activeWay].frdName = f.name;
+        scheduleRender(); toast('已导入 FRD: ' + f.name);
+      } else if (FILE_IMPORT_MODE === 'zma' || ext === 'zma') {
+        const parsed = parseFrdZma(txt);
+        if (!parsed) { toast('ZMA 解析失败'); return; }
+        S.ways[S.activeWay].zma = parsed.map(p => cScale(cExpj(p.ph * PI / 180), p.mag));
+        S.ways[S.activeWay].zmaName = f.name;
+        scheduleRender(); toast('已导入 ZMA: ' + f.name);
+      } else if (FILE_IMPORT_MODE === 'tsfile') {
+        let parsed = null;
+        if (/^\s*\{/.test(txt)) {
+          try { parsed = JSON.parse(txt); } catch (err) {}
+        }
+        if (!parsed || typeof parsed !== 'object') parsed = parseTsTextSimple(txt);
+        const keys = Object.keys(parsed).filter(k => k !== 'name');
+        if (!keys.length) { toast('未在文本文件中识别到有效的 T/S 参数'); e.target.value = ''; return; }
+        const modelName = (parsed.name || f.name.replace(/\.[^.]+$/, '')).slice(0, 36);
+        Object.assign(S.ways[S.activeWay], parsed, { name: modelName });
+        // 自动同步保存到型号库
+        const copy = deepClone(S.ways[S.activeWay]);
+        copy.frd = null; copy.zma = null;
+        S.library[modelName] = copy;
+        refreshLib();
+        $('#libSel').value = modelName;
+        scheduleRender();
+        toast(`已从文件导入「${modelName}」(${keys.length} 项参数) 并存入型号库`);
+      } else {
+        try {
+          const obj = JSON.parse(txt);
+          if (obj && obj.ways && obj.box) { S = obj; refreshLib(); renderPeq(); scheduleRender(); closeSheet(); toast('已恢复工程 JSON'); }
+        } catch (err) { toast('无法识别的文件格式'); }
+      }
+      e.target.value = '';
+    };
+    rd.readAsText(f);
+  });
+}
+
+function handleAction(act) {
+  const w = S.ways[S.activeWay];
+  switch (act) {
+    case 'help': openSheet(HELP.main); break;
+    case 'sheet-close': closeSheet(); break;
+    case 'data':
+      openSheet(`<h3>工程与数据管理</h3>
+        <p>所有配置自动暂存在本机浏览器。支持导出完整工程 JSON 备份或恢复出厂默认配置。</p>
+        <div class="btnrow">
+          <button class="btn pri" data-act="json-save">导出工程 JSON</button>
+          <button class="btn" data-act="json-import">导入工程 JSON</button>
+          <button class="btn danger full" data-act="reset-all">恢复默认工程</button>
+        </div>`);
+      break;
+    case 'way-toggle-en': w.enabled = !w.enabled; scheduleRender(); break;
+    case 'way-toggle-inv': w.invert = !w.invert; scheduleRender(); break;
+    case 'import-frd': FILE_IMPORT_MODE = 'frd'; $('#fileInput').click(); break;
+    case 'import-zma': FILE_IMPORT_MODE = 'zma'; $('#fileInput').click(); break;
+    case 'clear-frdzma': w.frd = null; w.zma = null; w.frdName = ''; w.zmaName = ''; scheduleRender(); toast('已恢复复数解析模型'); break;
+    case 'derive-qts': {
+      const q = (fnum(w.Qms, 4) * fnum(w.Qes, 0.4)) / (fnum(w.Qms, 4) + fnum(w.Qes, 0.4));
+      w.Qts = +q.toFixed(3); scheduleRender(); toast('Qts = ' + w.Qts); break;
+    }
+    case 'lib-save': {
+      const nm = prompt('输入保存的单元名称:', w.name || '自定义单元');
+      if (nm && nm.trim()) {
+        const copy = deepClone(w); copy.frd = null; copy.zma = null; copy.name = nm.trim();
+        S.library[nm.trim()] = copy; refreshLib(); scheduleSave(); toast('已保存到型号库');
+      }
+      break;
+    }
+    case 'lib-del': {
+      const k = $('#libSel').value;
+      if (k && S.library[k]) { delete S.library[k]; refreshLib(); scheduleSave(); toast('已删除 ' + k); }
+      else toast('请先在下拉框选择要删除的型号');
+      break;
+    }
+    case 'ts-file-import': FILE_IMPORT_MODE = 'tsfile'; $('#fileInput').click(); break;
+    case 'ts-open':
+      openSheet(`<h3>粘贴 T/S 参数文本</h3>
+        <p>支持从规格书直接复制粘贴，如：<code>Fs 46 Hz</code>、<code>Qts 0.36</code>、<code>Vas 12.5 L</code>、<code>Sd 86 cm²</code>。</p>
+        <textarea id="tsPasteBox" class="tsarea" placeholder="在此粘贴参数..."></textarea>
+        <div class="btnrow"><button class="btn pri full" data-act="ts-apply">解析并写入当前单元</button></div>`);
+      break;
+    case 'ts-apply': {
+      const f = parseTsTextSimple($('#tsPasteBox').value);
+      const n = Object.keys(f).length;
+      if (!n) { toast('未识别到有效 T/S 参数'); break; }
+      Object.assign(w, f); closeSheet(); scheduleRender(); toast(`成功导入 ${n} 项 T/S 参数`); break;
+    }
+    case 'baffle-toggle': S.baffle.on = !S.baffle.on; scheduleRender(); break;
+    case 'sealed-solve': {
+      const e = wayEq(S.ways[0]), q = clamp(fnum(S.box.sealedQtc, 0.707), 0.45, 1.4);
+      const v = e.Vas / (Math.pow(q / Math.max(0.1, e.Qts), 2) - 1);
+      if (v > 0 && isFinite(v)) { S.box.Vb = +clamp(v, 0.2, 300).toFixed(2); scheduleRender(); toast('Vb = ' + S.box.Vb + ' L'); }
+      else toast('目标 Qtc 低于单元 Qts，无解');
+      break;
+    }
+    case 'port-solve-len': {
+      const L = portLenForFb(fnum(S.box.targetFb, 48), effVb(fnum(S.box.Vb, 11.5)), fnum(S.box.portDia, 4.5), fnum(S.box.portNum, 1));
+      S.box.portLen = +Math.max(1, L).toFixed(1); scheduleRender(); toast('管长已解算为 ' + S.box.portLen + ' cm'); break;
+    }
+    case 'port-recommend': {
+      const r = recommendScheme('vented', S.pref);
+      applyRecommendedScheme(r);
+      toast(`已应用倒相方案 (${r.alignTag})`); break;
+    }
+    case 'pr-solve-mass': {
+      S.box.prAdded = +Math.max(0, prMassForFb(fnum(S.box.targetFb, 45), effVb(fnum(S.box.Vb, 10)))).toFixed(1);
+      scheduleRender(); toast('单只配重已解算为 ' + S.box.prAdded + ' g'); break;
+    }
+    case 'pr-recommend': {
+      const r = recommendScheme('pr', S.pref);
+      applyRecommendedScheme(r);
+      toast(`已应用 PR 方案 (${r.alignTag})`); break;
+    }
+    case 'wizard-run': {
+      const target = clamp(fnum(S.wizard.f3, 45), 18, 200), vbMax = clamp(fnum(S.wizard.vbMax, 18), 0.3, 300);
+      const e = wayEq(S.ways[0]);
+      let best = null;
+      const vbMin = Math.max(0.2, Math.min(vbMax * 0.15, e.Vas * 0.18));
+      const fRatios = [0.58, 0.65, 0.72, 0.80, 0.88, 0.96, 1.05, 1.15, 1.25];
+      for (const type of ['sealed', 'vented', 'pr']) {
+        for (let i = 0; i <= 18; i++) {
+          const vb = vbMin * Math.pow(vbMax / vbMin, i / 18);
+          const fbs = type === 'sealed' ? [e.Fs * Math.sqrt(1 + e.Vas / effVb(vb))] : fRatios.map(k => k * e.Fs);
+          for (const fb of fbs) {
+            const res = quickBoxEval(type, vb, fb);
+            const f3Err = Math.abs(Math.log(res.f3 / target)) * 120;
+            const boomPen = res.peakDb > 1.2 ? Math.pow(res.peakDb - 1.2, 2) * 24 : 0;
+            const mechPen = (res.portIssue ? 16 : 0) + (res.prIssue ? 14 : 0);
+            const err = f3Err + boomPen + (vb / vbMax) * 6 + res.gdPeak * 0.2 + mechPen;
+            if (!best || err < best.err) best = { ...res, err };
+          }
+        }
+      }
+      if (best) {
+        applyRecommendedScheme(best);
+        const structInfo = best.type === 'vented'
+          ? `倒相管 Ø${best.portDia}cm×${best.portNum} · 长 ${best.portLen.toFixed(1)}cm`
+          : best.type === 'pr'
+          ? `PR ${best.prSd}cm²×${best.prCount} · 配重 ${best.prAdded.toFixed(0)}g`
+          : `Qtc=${best.qtc.toFixed(2)}`;
+        $('#wizardOut').innerHTML = `最优解：<b>${best.type.toUpperCase()}</b> · Vb=<b>${best.Vb.toFixed(1)} L</b> · Fb=${best.Fb.toFixed(1)} Hz · F3≈<b>${best.f3.toFixed(1)} Hz</b>（隆起 +${best.peakDb.toFixed(1)} dB · ${structInfo}）。`;
+        toast('目标反算方案已应用');
+      }
+      break;
+    }
+    case 'xo-preset-2way':
+      S.ways[0].enabled = true; S.ways[0].xo = { hpfType:'none', hpfFreq:40, lpfType:'lr4', lpfFreq:2500 };
+      S.ways[1].enabled = true; S.ways[1].xo = { hpfType:'lr4', hpfFreq:2500, lpfType:'none', lpfFreq:20000 };
+      scheduleRender(); toast('已设为 2.5kHz LR4 二分频'); break;
+    case 'xo-preset-full':
+      S.ways[0].enabled = true; S.ways[0].xo = { hpfType:'none', hpfFreq:40, lpfType:'none', lpfFreq:20000 };
+      S.ways[1].enabled = false;
+      scheduleRender(); toast('已切换单单元全频直通'); break;
+    case 'hpf-toggle': S.dsp.hpfOn = !S.dsp.hpfOn; scheduleRender(); break;
+    case 'lt-toggle': S.dsp.ltOn = !S.dsp.ltOn; scheduleRender(); break;
+    case 'peq-add':
+      if (S.dsp.peq.length >= 6) { toast('最多 6 段 PEQ'); break; }
+      S.dsp.peq.push({ on: true, f: 200, g: -2.0, q: 1.5 });
+      renderPeq(); scheduleRender(); break;
+    case 'peq-clear':
+      S.dsp.peq.forEach(p => p.on = false); renderPeq(); scheduleRender(); break;
+    case 'peq-flatten': {
+      let maxDiff = 0, peakF = 100;
+      for (let i = 0; i < NF; i++) {
+        if (FREQ_GRID[i] >= 35 && FREQ_GRID[i] <= 3000) {
+          const d = SIM.splTotal[i] - SIM.refSpl;
+          if (d > maxDiff) { maxDiff = d; peakF = FREQ_GRID[i]; }
+        }
+      }
+      if (maxDiff > 0.8) {
+        S.dsp.peq[0] = { on: true, f: Math.round(peakF), g: +(-maxDiff).toFixed(1), q: 1.8 };
+        renderPeq(); scheduleRender(); toast(`已压平 ${Math.round(peakF)} Hz (+${maxDiff.toFixed(1)} dB)`);
+      } else toast('当前频响较为平坦，无需自动压平');
+      break;
+    }
+    case 'curve-reset': S.curve.fMin = 20; S.curve.fMax = 20000; scheduleRender(); break;
+    case 'curve-low': S.curve.fMin = 10; S.curve.fMax = 500; scheduleRender(); break;
+    case 'curve-phase': S.curve.showPhase = !S.curve.showPhase; scheduleRender(); break;
+    case 'curve-target': S.curve.showTarget = !S.curve.showTarget; scheduleRender(); break;
+    case 'curve-offplane': S.curve.offPlane = S.curve.offPlane === 'V' ? 'H' : 'V'; S.curve.view = 'offaxis'; scheduleRender(); toast('已切换至 ' + (S.curve.offPlane === 'V' ? '垂直离轴 (-30°~+30°)' : '水平离轴 (0°~60°)')); break;
+    case 'opt-run': runAutoOptimizer(); break;
+    case 'mc-run': runMonteCarlo(); break;
+    case 'mc-clear': MC_ENV = null; scheduleRender(); toast('已清除容差包络'); break;
+    case 'opt-undo': {
+      if (!OPT_BACKUP) { toast('暂无可撤销的优化记录'); break; }
+      const keepFrd = S.ways.map(x => ({ frd: x.frd, zma: x.zma, frdName: x.frdName, zmaName: x.zmaName }));
+      S = deepClone(OPT_BACKUP);
+      S.ways.forEach((x, i) => Object.assign(x, keepFrd[i]));
+      OPT_BACKUP = null; renderPeq(); scheduleRender(); toast('已撤销上次优化'); break;
+    }
+    case 'curve-png': {
+      drawChart();
+      const a = document.createElement('a');
+      a.href = $('#chart').toDataURL('image/png'); a.download = 'acoustic-lab-' + Date.now() + '.png';
+      a.click(); toast('已导出 PNG'); break;
+    }
+    case 'bq-copy': copyText($('#biquadOut').textContent); break;
+    case 'bq-save': downloadFile(S.bqFmt === 'c' ? 'dsp_biquads.h' : 'eq_apo.txt', $('#biquadOut').textContent); toast('已导出系数文件'); break;
+    case 'sd-apply': {
+      const sd = PI * Math.pow(fnum(S.tools.sdDia, 13.3) * clamp(fnum(S.tools.sdEff, 0.78), 0.5, 1) / 2, 2);
+      w.Sd = +sd.toFixed(1); scheduleRender(); toast('Sd 已写入 ' + w.Sd + ' cm²'); break;
+    }
+    case 'report-gen': $('#reportOut').textContent = buildReport(); toast('报告已生成'); break;
+    case 'report-copy': copyText(REPORT_TEXT || buildReport()); break;
+    case 'report-save': downloadFile('acoustic-report.txt', buildReport()); toast('报告已导出'); break;
+    case 'json-save': {
+      const slim = deepClone(S); slim.ways.forEach(x => { x.frd = null; x.zma = null; });
+      downloadFile('acoustic-project.json', JSON.stringify(slim, null, 2), 'application/json');
+      toast('工程 JSON 已导出'); break;
+    }
+    case 'json-import': FILE_IMPORT_MODE = 'auto'; $('#fileInput').click(); break;
+    case 'reset-all':
+      localStorage.removeItem(STORE_KEY); S = deepClone(DEFAULT_STATE);
+      refreshLib(); renderPeq(); scheduleRender(); closeSheet(); toast('已恢复默认工程'); break;
+  }
+}
+
+/* ---------------- 12. 启动 ---------------- */
+function init() {
+  loadState();
+  refreshLib();
+  renderPeq();
+  bindEvents();
+  bindChart();
+  switchPage('driver');
+  renderAll();
+  // 线上环境定时 + 切回页面时校验授权状态，后台停用/删除后自动踢回登录页
+  if (location.protocol === 'https:' || location.protocol === 'http:') {
+    const checkAuth = async () => {
+      try {
+        const r = await fetch('/api/auth', { cache: 'no-store' });
+        if (r.status === 401) {
+          if (typeof toast === 'function') toast('授权已失效或已被管理员停用');
+          setTimeout(() => location.replace('/login.html'), 600);
+        }
+      } catch (e) {}
+    };
+    setInterval(checkAuth, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAuth(); });
+  }
+}
+init();
+</script>
+
+
+</body></html>

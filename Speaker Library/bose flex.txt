@@ -1,0 +1,46 @@
+TS Parameters file
+Room EQ V5.20.13
+日期: Aug 6, 2026 4:07:20 PM
+From measurement bose flex自由
+
+Zmin 2.51 ohm
+fmin 548 Hz
+f3 2891 Hz
+Le(f3) 0.058 mH
+Motional impedance parameters
+R0 18.37 ohm
+CMES 327.7 uF
+L0 8.498 mH
+beta 0.0428 
+omega0 890.7 
+Blocked impedance parameters
+RDC 1.80 ohm
+dR 0.54 ohm
+Re 2.34 ohm
+Leb 19.6 uH
+Le 0.162 mH
+Rss 2.3 ohm
+Ke 0.0418 S-H
+Thiele-Small parameters
+fs 94.1 Hz
+Qms 3.105
+Qes 0.453
+Qts 0.395
+Fts 238.2
+Mms 3.50 g
+Cms 0.818 mm/N
+Rms 0.666 kg/s
+Vas 0.38 litres
+Bl 3.266 Tm
+Eta 0.07 %
+Lp (1W/1m) 80.51 dB
+Dd 4.80 cm
+Sd 18.1 cm^2
+Added mass 1 measurement: 
+Added mass 1 2.000 g
+Added mass 2 measurement: 
+Added mass 2 5.000 g
+Air temperature 20.0 C
+Air pressure 1013.25 mB
+Air density 1.2041 kg/m^3
+Speed of sound 343.2 m/s

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAKA STUDIO · 声学工作台登录</title>
+<style>
+  :root{--bg:#0a0b0d;--surface:#171a1f;--line:rgba(255,255,255,.12);--txt:#eceef2;--txt2:#a5abb4;--hi:#fff;--metal:linear-gradient(180deg,#262a31 0%,#181b20 100%)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:20px}
+  .card{width:100%;max-width:380px;background:var(--metal);border:1px solid var(--line);border-radius:16px;padding:28px 24px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+  .brand{text-align:center;margin-bottom:22px}
+  .brand h1{font-size:16px;letter-spacing:.22em;color:var(--hi)}
+  .brand p{font-size:12px;color:var(--txt2);margin-top:4px}
+  label{display:block;font-size:12px;color:var(--txt2);margin-bottom:8px}
+  input{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);background:#0c0e11;color:var(--hi);padding:0 12px;font-size:14px;outline:none}
+  input:focus{border-color:rgba(255,255,255,.35)}
+  button{width:100%;height:42px;margin-top:14px;border:none;border-radius:10px;background:linear-gradient(180deg,#f4f6f9,#cfd4db);color:#12151a;font-size:14px;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.5}
+  .msg{margin-top:12px;font-size:12px;color:#ff8a8a;min-height:18px;text-align:center}
+  .foot{margin-top:18px;text-align:center;font-size:11px;color:#6d747e}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <h1>KAKA STUDIO</h1>
+      <p>个人开发声学工作台 · 授权访问</p>
+    </div>
+    <form id="f">
+      <label for="code">访问密码 / 授权码</label>
+      <input id="code" type="password" placeholder="请输入授权码" autocomplete="current-password" required>
+      <button id="btn" type="submit">进入工作台</button>
+      <div class="msg" id="msg"></div>
+    </form>
+    <div class="foot">如需申请访问密码，请联系 KAKA STUDIO</div>
+  </div>
+<script>
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('btn'), msg = document.getElementById('msg');
+  btn.disabled = true; msg.textContent = '';
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: document.getElementById('code').value })
+    });
+    const data = await res.json();
+    if (res.ok) location.href = '/';
+    else msg.textContent = data.error || '验证失败';
+  } catch {
+    msg.textContent = '网络错误，请重试';
+  } finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>

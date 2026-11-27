@@ -1,0 +1,7 @@
+name = "kaka-studio-acoustic"
+pages_build_output_dir = "public"
+compatibility_date = "2025-01-01"
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "1ea7eaf1d2844fa2bc2371b37254e39d"

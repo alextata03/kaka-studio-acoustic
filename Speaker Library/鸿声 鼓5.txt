@@ -1,0 +1,62 @@
+基础与 TS 核心参数
+fs: 55.5 Hz
+RE: 2.858 ohm（手动输入值: 4.000 ohm）
+QTS: 0.355
+QMS: 4.619
+QES: 0.384
+VAS: 7.22 litres
+Sd: 78.5 cm²（界面输入: 78.50 cm²）
+Dd: 10.00 cm
+MMS: 9.97 g
+CMS: 0.826 mm/N
+RMS: 0.752 kg/s
+Bl: 5.083 Tm
+LP: 87.12 dB（1W/1m）
+Eta: 0.31 %
+FTS: 156.4 Hz
+
+阻抗与电感参数
+Zmin: 3.076 ohm
+fmin: 319 Hz
+f3: 1,080 Hz
+LE(f3): 0.311 mH
+
+动态阻抗（Ritter 3PC）
+R0: 34.34 ohm
+CMES: 385.8 uF
+L0: 21.333 mH
+β: 0.0000
+ω0: 523.0
+
+静态阻抗（T-F）
+dR: −1.142 ohm
+LEB: 13.5 uH
+LE: 0.747 mH
+RSS: 43467.73 ohm
+Ke (S-H): 0.0494
+
+简化模型参数
+RE: 2.858 ohm
+RES: 34.34 ohm
+CMES: 385.8 uF
+LCES: 21.33 mH
+LE: 75.1 uH
+R2: 8.26 ohm
+L2: 116.2 uH
+R3: 2.50 ohm
+L3: 279.3 uH
+
+测量条件
+测量方法: 双重附加质量（m1 = 3.670 g，m2 = 9.900 g）
+温度: 20.0 ℃
+大气压力: 1013.25 mbar
+空气密度: 1.2041 kg/m³
+声速: 343.2 m/s
+
+
+
+
+
+
+
+

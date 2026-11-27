@@ -1,0 +1,46 @@
+TS Parameters file
+Room EQ V5.20.13
+日期: Apr 3, 2026 4:19:45 PM
+From measurement 小雷子自由2
+
+Zmin 4.04 ohm
+fmin 579 Hz
+f3 4228 Hz
+Le(f3) 0.115 mH
+Motional impedance parameters
+R0 30.60 ohm
+CMES 332.8 uF
+L0 4.702 mH
+beta 0.0000 
+omega0 1199.6 
+Blocked impedance parameters
+RDC 1.80 ohm
+dR 2.19 ohm
+Re 3.99 ohm
+Leb 33.1 uH
+Le 0.147 mH
+Rss 91881.3 ohm
+Ke 0.0328 S-H
+Thiele-Small parameters
+fs 127.2 Hz
+Qms 8.140
+Qes 1.061
+Qts 0.939
+Fts 135.5
+Mms 1.81 g
+Cms 0.867 mm/N
+Rms 0.177 kg/s
+Vas 0.40 litres
+Bl 2.329 Tm
+Eta 0.08 %
+Lp (1W/1m) 80.99 dB
+Dd 4.80 cm
+Sd 18.1 cm^2
+Added mass 1 measurement: 
+Added mass 1 2.000 g
+Added mass 2 measurement: 
+Added mass 2 5.000 g
+Air temperature 20.0 C
+Air pressure 1013.25 mB
+Air density 1.2041 kg/m^3
+Speed of sound 343.2 m/s
